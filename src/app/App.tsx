@@ -2,7 +2,6 @@ import { useEffect } from 'react'
 import { RouterProvider } from 'react-router-dom'
 import { router } from './routes'
 import { Providers } from './providers'
-import { PasswordGate } from '@components/PasswordGate'
 import { initNativeLifecycle } from '@platform/nativeLifecycle'
 
 export default function App() {
@@ -16,10 +15,8 @@ export default function App() {
   }, [])
 
   return (
-    <PasswordGate>
-      <Providers>
-        <RouterProvider router={router} />
-      </Providers>
-    </PasswordGate>
+    <Providers>
+      <RouterProvider router={router} />
+    </Providers>
   )
 }
