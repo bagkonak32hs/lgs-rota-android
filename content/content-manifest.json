@@ -1,0 +1,13 @@
+{
+  "contentVersion": "2026.09",
+  "packageVersion": "1.0.0",
+  "hash": "",
+  "signature": "",
+  "createdAt": "2026-09-20T00:00:00.000Z",
+  "source": "LGS Platform Content Team",
+  "grades": [7, 8],
+  "subjects": ["matematik", "turkce", "fen", "tarih", "din", "ingilizce"],
+  "questionCount": 0,
+  "lgsYears": [2023, 2024, 2025, 2026],
+  "note": "Questions will be added as content packages. See content/curriculum/ for curriculum structure."
+}

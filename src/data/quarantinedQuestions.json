@@ -1,0 +1,370 @@
+{
+  "generatedAt": "2026-12-13T00:50:00.000Z",
+  "totalScanned": 357,
+  "quarantinedCount": 115,
+  "reasonsById": {
+    "lgs2022-say-mat-q01": [
+      "garbled_math_or_characters"
+    ],
+    "lgs2022-say-mat-q09": [
+      "missing_visual_reference"
+    ],
+    "lgs2022-say-mat-q13": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-say-mat-q02": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-say-mat-q14": [
+      "garbled_math_or_characters"
+    ],
+    "lgs2023-say-mat-q18": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-say-mat-q19": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-say-mat-q05": [
+      "garbled_math_or_characters",
+      "missing_visual_reference"
+    ],
+    "lgs2024-say-mat-q07": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-say-mat-q10": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-say-mat-q13": [
+      "garbled_math_or_characters"
+    ],
+    "lgs2025-say-mat-q12": [
+      "missing_visual_reference"
+    ],
+    "lgs2025-say-mat-q20": [
+      "missing_visual_reference"
+    ],
+    "lgs2026-say-mat-q17": [
+      "missing_visual_reference"
+    ],
+    "lgs2022-say-fen-q05": [
+      "garbled_math_or_characters",
+      "missing_visual_reference"
+    ],
+    "lgs2022-say-fen-q18": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-say-fen-q14": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-say-fen-q19": [
+      "missing_visual_reference"
+    ],
+    "lgs2025-say-fen-q07": [
+      "garbled_math_or_characters",
+      "missing_visual_reference"
+    ],
+    "lgs2025-say-fen-q10": [
+      "garbled_math_or_characters",
+      "missing_visual_reference"
+    ],
+    "lgs2025-say-fen-q17": [
+      "missing_visual_reference"
+    ],
+    "lgs2026-say-fen-q19": [
+      "missing_visual_reference"
+    ],
+    "lgs2022-soz-tur-q07": [
+      "missing_visual_reference"
+    ],
+    "lgs2022-soz-tur-q04": [
+      "missing_visual_reference"
+    ],
+    "lgs2022-soz-tur-q15": [
+      "missing_visual_reference"
+    ],
+    "lgs2022-soz-tur-q16": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-soz-tur-q01": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-soz-tur-q14": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-soz-tur-q16": [
+      "garbled_math_or_characters",
+      "missing_visual_reference"
+    ],
+    "lgs2023-soz-tur-q17": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-soz-tur-q14": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-soz-tur-q15": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-soz-tur-q01": [
+      "missing_visual_reference"
+    ],
+    "lgs2025-soz-tur-q14": [
+      "garbled_math_or_characters",
+      "missing_visual_reference"
+    ],
+    "lgs2025-soz-tur-q15": [
+      "missing_visual_reference"
+    ],
+    "lgs2026-soz-tur-q14": [
+      "missing_visual_reference"
+    ],
+    "lgs2026-soz-tur-q15": [
+      "missing_visual_reference"
+    ],
+    "lgs2023-soz-tar-q08": [
+      "missing_visual_reference"
+    ],
+    "lgs2024-soz-tar-q02": [
+      "missing_visual_reference"
+    ],
+    "lgs2025-soz-tar-q09": [
+      "missing_visual_reference"
+    ],
+    "lgs2018-soz-ing-q08": [
+      "wrong_subject_din_in_ingilizce"
+    ],
+    "lgs2018-soz-ing-q09": [
+      "wrong_subject_din_in_ingilizce"
+    ],
+    "lgs2018-soz-ing-q10": [
+      "wrong_subject_din_in_ingilizce",
+      "mixed_language_options"
+    ],
+    "lgs2019-soz-ing-q09": [
+      "wrong_subject_din_in_ingilizce"
+    ],
+    "lgs2019-soz-ing-q10": [
+      "wrong_subject_din_in_ingilizce",
+      "mixed_language_options"
+    ],
+    "lgs2020-soz-ing-q09": [
+      "wrong_subject_din_in_ingilizce"
+    ],
+    "lgs2020-soz-ing-q10": [
+      "wrong_subject_din_in_ingilizce",
+      "mixed_language_options"
+    ],
+    "lgs2021-soz-ing-q08": [
+      "wrong_subject_din_in_ingilizce"
+    ],
+    "lgs2021-soz-ing-q09": [
+      "wrong_subject_din_in_ingilizce"
+    ],
+    "lgs2021-soz-ing-q10": [
+      "wrong_subject_din_in_ingilizce",
+      "mixed_language_options"
+    ],
+    "lgs2018-soz-din-q09": [
+      "wrong_subject_tarih_in_din"
+    ],
+    "lgs2018-soz-din-q10": [
+      "wrong_subject_tarih_in_din",
+      "mixed_subject_options"
+    ],
+    "lgs2019-soz-din-q09": [
+      "wrong_subject_tarih_in_din"
+    ],
+    "lgs2019-soz-din-q10": [
+      "wrong_subject_tarih_in_din",
+      "mixed_subject_options"
+    ],
+    "lgs2020-soz-din-q09": [
+      "wrong_subject_tarih_in_din"
+    ],
+    "lgs2020-soz-din-q10": [
+      "wrong_subject_tarih_in_din",
+      "mixed_subject_options"
+    ],
+    "lgs2021-soz-din-q09": [
+      "wrong_subject_tarih_in_din"
+    ],
+    "lgs2021-soz-din-q10": [
+      "wrong_subject_tarih_in_din",
+      "mixed_subject_options"
+    ],
+    "lgs2018-say-fen-q19": [
+      "wrong_subject_matematik_in_fen"
+    ],
+    "lgs2018-say-fen-q20": [
+      "wrong_subject_matematik_in_fen",
+      "mixed_subject_options"
+    ],
+    "lgs2019-say-fen-q20": [
+      "wrong_subject_matematik_in_fen",
+      "mixed_subject_options"
+    ],
+    "lgs2020-say-fen-q20": [
+      "wrong_subject_matematik_in_fen",
+      "mixed_subject_options"
+    ],
+    "lgs2021-say-fen-q20": [
+      "wrong_subject_matematik_in_fen",
+      "mixed_subject_options"
+    ],
+    "lgs2018-say-mat-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2018-soz-tur-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2018-soz-tar-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2019-say-mat-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2019-soz-tur-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2019-soz-tar-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2020-say-mat-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2020-soz-tur-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2020-soz-tar-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2021-say-mat-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2021-soz-tur-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2021-soz-tar-q01": [
+      "placeholder_section_header"
+    ],
+    "lgs2024-soz-ing-q09": [
+      "broken_merged_empty_options"
+    ],
+    "lgs2025-soz-ing-q01": [
+      "broken_merged_empty_options"
+    ],
+    "lgs2026-soz-ing-q01": [
+      "broken_merged_empty_options"
+    ],
+    "lgs2024-say-mat-q12": [
+      "empty_options"
+    ],
+    "lgs2025-say-mat-q01": [
+      "empty_options"
+    ],
+    "lgs2025-say-mat-q05": [
+      "empty_options"
+    ],
+    "lgs2026-say-mat-q07": [
+      "empty_options"
+    ],
+    "lgs2023-say-fen-q06": [
+      "empty_options"
+    ],
+    "lgs2023-say-fen-q16": [
+      "empty_options"
+    ],
+    "lgs2024-say-fen-q01": [
+      "empty_options"
+    ],
+    "lgs2024-say-fen-q05": [
+      "empty_options"
+    ],
+    "lgs2024-say-fen-q10": [
+      "empty_options"
+    ],
+    "lgs2024-say-fen-q11": [
+      "empty_options"
+    ],
+    "lgs2024-say-fen-q13": [
+      "empty_options"
+    ],
+    "lgs2025-say-fen-q15": [
+      "empty_options"
+    ],
+    "lgs2025-say-fen-q19": [
+      "empty_options"
+    ],
+    "lgs2026-say-fen-q05": [
+      "empty_options"
+    ],
+    "lgs2026-say-fen-q15": [
+      "empty_options"
+    ],
+    "lgs2026-soz-tur-q07": [
+      "empty_options"
+    ],
+    "lgs2026-soz-tur-q17": [
+      "empty_options"
+    ],
+    "lgs2025-soz-tar-q01": [
+      "empty_options"
+    ],
+    "lgs2025-soz-tar-q07": [
+      "empty_options"
+    ],
+    "lgs2025-soz-din-q05": [
+      "empty_options"
+    ],
+    "lgs2022-soz-ing-q10": [
+      "empty_options"
+    ],
+    "lgs2018-say-mat-q07": [
+      "dummy_options"
+    ],
+    "lgs2018-say-mat-q12": [
+      "dummy_options"
+    ],
+    "lgs2018-say-mat-q14": [
+      "dummy_options"
+    ],
+    "lgs2018-soz-tur-q05": [
+      "dummy_options"
+    ],
+    "lgs2018-soz-tur-q13": [
+      "dummy_options"
+    ],
+    "lgs2019-say-mat-q02": [
+      "dummy_options"
+    ],
+    "lgs2019-say-mat-q19": [
+      "dummy_options"
+    ],
+    "lgs2019-soz-tur-q04": [
+      "dummy_options"
+    ],
+    "lgs2019-soz-tur-q07": [
+      "dummy_options"
+    ],
+    "lgs2019-soz-tur-q17": [
+      "dummy_options"
+    ],
+    "lgs2019-soz-tar-q02": [
+      "dummy_options"
+    ],
+    "lgs2020-soz-tur-q06": [
+      "dummy_options"
+    ],
+    "lgs2019-say-mat-q07": [
+      "duplicate_options"
+    ],
+    "lgs2019-say-mat-q08": [
+      "duplicate_options"
+    ],
+    "lgs2019-say-mat-q12": [
+      "duplicate_options"
+    ],
+    "lgs2020-say-mat-q07": [
+      "duplicate_options"
+    ]
+  }
+}

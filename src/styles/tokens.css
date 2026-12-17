@@ -1,0 +1,328 @@
+/* Design Tokens - LGS Eğitim Platformu */
+
+@import "tailwindcss";
+
+:root {
+  /* Brand Colors */
+  --color-primary-50: #eef2ff;
+  --color-primary-100: #e0e7ff;
+  --color-primary-200: #c7d2fe;
+  --color-primary-300: #a5b4fc;
+  --color-primary-400: #818cf8;
+  --color-primary-500: #6366f1;
+  --color-primary-600: #4f46e5;
+  --color-primary-700: #4338ca;
+  --color-primary-800: #3730a3;
+  --color-primary-900: #312e81;
+
+  --color-secondary-50: #fdf4ff;
+  --color-secondary-100: #fae8ff;
+  --color-secondary-400: #e879f9;
+  --color-secondary-500: #d946ef;
+  --color-secondary-600: #c026d3;
+
+  --color-accent-400: #fb923c;
+  --color-accent-500: #f97316;
+  --color-accent-600: #ea580c;
+
+  --color-success-50: #f0fdf4;
+  --color-success-400: #4ade80;
+  --color-success-500: #22c55e;
+  --color-success-600: #16a34a;
+
+  --color-warning-50: #fffbeb;
+  --color-warning-400: #fbbf24;
+  --color-warning-500: #f59e0b;
+  --color-warning-600: #d97706;
+
+  --color-danger-50: #fef2f2;
+  --color-danger-400: #f87171;
+  --color-danger-500: #ef4444;
+  --color-danger-600: #dc2626;
+
+  /* Semantic tokens - Light Mode */
+  --bg-base: #f4f6fb;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #ffffff;
+  --bg-surface-overlay: rgba(255, 255, 255, 0.92);
+  --bg-subtle: #f0f2f8;
+  --bg-muted: #e4e8f2;
+
+  --text-primary: #0c1428;
+  --text-secondary: #2d3a55;
+  --text-muted: #5a6b8a;
+  --text-faint: #8a9ab8;
+  --text-on-primary: #ffffff;
+  --text-on-accent: #ffffff;
+
+  --border-default: #dde3f0;
+  --border-subtle: #edf0f8;
+  --border-focus: var(--color-primary-500);
+
+  --shadow-sm: 0 1px 3px 0 rgb(100 116 180 / 0.08);
+  --shadow-md: 0 4px 14px -2px rgb(15 23 42 / 0.07), 0 2px 4px -1px rgb(15 23 42 / 0.04);
+  --shadow-lg: 0 12px 28px -6px rgb(15 23 42 / 0.10), 0 4px 10px -2px rgb(15 23 42 / 0.04);
+  --shadow-xl: 0 24px 48px -8px rgb(15 23 42 / 0.14), 0 8px 18px -4px rgb(15 23 42 / 0.06);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 4px 16px -4px rgb(15 23 42 / 0.06), 0 1px 3px rgb(15 23 42 / 0.04);
+  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 16px 36px -8px rgb(99 102 241 / 0.14), 0 4px 12px -2px rgb(15 23 42 / 0.06);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --border-glass: rgba(255, 255, 255, 0.6);
+
+  /* Glow effects — light mode */
+  --glow-primary: 0 0 20px rgb(99 102 241 / 0.18), 0 0 40px rgb(99 102 241 / 0.08);
+  --glow-success: 0 0 16px rgb(34 197 94 / 0.18);
+  --glow-warning: 0 0 16px rgb(245 158 11 / 0.18);
+
+  /* Nav active bg */
+  --nav-active-bg: rgba(99, 102, 241, 0.08);
+  --nav-active-text: var(--color-primary-600);
+  --sidebar-bg: #ffffff;
+  --sidebar-border: var(--border-default);
+
+  /* Subject Colors */
+  --subject-matematik: #6366f1;
+  --subject-turkce: #ec4899;
+  --subject-fen: #10b981;
+  --subject-tarih: #f59e0b;
+  --subject-din: #8b5cf6;
+  --subject-ingilizce: #0ea5e9;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+  --text-4xl: 2.25rem;
+  --text-5xl: 3rem;
+
+  /* Border radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Z-index scale */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-modal-backdrop: 1040;
+  --z-modal: 1050;
+  --z-toast: 1060;
+  --z-tooltip: 1070;
+
+  /* TV Mode overrides (activated by .tv-mode class on html) */
+  --tv-font-scale: 1;
+  --tv-spacing-scale: 1;
+}
+
+/* Dark Mode */
+:root[data-theme="dark"],
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-base: #070c18;
+    --bg-surface: #0d1526;
+    --bg-surface-raised: #121e35;
+    --bg-surface-overlay: rgba(10, 16, 34, 0.93);
+    --bg-subtle: #162033;
+    --bg-muted: #1e2d46;
+
+    --text-primary: #eef2ff;
+    --text-secondary: #c7d0e8;
+    --text-muted: #7d8eb5;
+    --text-faint: #4a5880;
+    --text-on-primary: #ffffff;
+
+    --border-default: #1e2d46;
+    --border-subtle: #111929;
+
+    --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4);
+    --shadow-md: 0 4px 14px -2px rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.3);
+    --shadow-lg: 0 12px 28px -6px rgb(0 0 0 / 0.55), 0 4px 10px -2px rgb(0 0 0 / 0.35);
+    --shadow-xl: 0 24px 48px -8px rgb(0 0 0 / 0.65), 0 8px 18px -4px rgb(0 0 0 / 0.45);
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px -4px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.25);
+    --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 18px 40px -8px rgb(0 0 0 / 0.5), 0 0 24px rgb(99 102 241 / 0.14);
+    --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --surface-glass: rgba(13, 21, 38, 0.78);
+    --border-glass: rgba(255, 255, 255, 0.08);
+
+    /* Glow effects — dark mode */
+    --glow-primary: 0 0 20px rgb(99 102 241 / 0.35), 0 0 60px rgb(99 102 241 / 0.12);
+    --glow-success: 0 0 16px rgb(34 197 94 / 0.28);
+    --glow-warning: 0 0 16px rgb(245 158 11 / 0.28);
+
+    /* Nav */
+    --nav-active-bg: rgba(99, 102, 241, 0.14);
+    --nav-active-text: #a5b4fc;
+    --sidebar-bg: #0a1020;
+    --sidebar-border: #1a2640;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-base: #070c18;
+  --bg-surface: #0d1526;
+  --bg-surface-raised: #121e35;
+  --bg-surface-overlay: rgba(10, 16, 34, 0.93);
+  --bg-subtle: #162033;
+  --bg-muted: #1e2d46;
+  --text-primary: #eef2ff;
+  --text-secondary: #c7d0e8;
+  --text-muted: #7d8eb5;
+  --text-faint: #4a5880;
+  --border-default: #1e2d46;
+  --border-subtle: #111929;
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.4);
+  --shadow-md: 0 4px 14px -2px rgb(0 0 0 / 0.5), 0 2px 4px -1px rgb(0 0 0 / 0.3);
+  --shadow-lg: 0 12px 28px -6px rgb(0 0 0 / 0.55), 0 4px 10px -2px rgb(0 0 0 / 0.35);
+  --shadow-xl: 0 24px 48px -8px rgb(0 0 0 / 0.65), 0 8px 18px -4px rgb(0 0 0 / 0.45);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 8px 24px -4px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.25);
+  --shadow-card-hover: 0 1px 0 rgba(255, 255, 255, 0.09) inset, 0 18px 40px -8px rgb(0 0 0 / 0.5), 0 0 24px rgb(99 102 241 / 0.14);
+  --highlight-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --surface-glass: rgba(13, 21, 38, 0.78);
+  --border-glass: rgba(255, 255, 255, 0.08);
+  --glow-primary: 0 0 20px rgb(99 102 241 / 0.35), 0 0 60px rgb(99 102 241 / 0.12);
+  --glow-success: 0 0 16px rgb(34 197 94 / 0.28);
+  --glow-warning: 0 0 16px rgb(245 158 11 / 0.28);
+  --nav-active-bg: rgba(99, 102, 241, 0.14);
+  --nav-active-text: #a5b4fc;
+  --sidebar-bg: #0a1020;
+  --sidebar-border: #1a2640;
+}
+
+/* TV Mode */
+html.tv-mode {
+  --tv-font-scale: 1.35;
+  --tv-spacing-scale: 1.4;
+  font-size: calc(16px * var(--tv-font-scale));
+}
+
+/* Global base styles — @layer base içinde olmalı ki Tailwind v4 p-*, m-* utility'lerini ezmesin */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--bg-base);
+  color: var(--text-primary);
+  line-height: 1.6;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  transition: background-color var(--transition-base), color var(--transition-base);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dyslexia-friendly reading mode */
+html[data-font="dyslexic"],
+html[data-font="dyslexic"] body {
+  --font-sans: 'Lexend', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-display: 'Lexend', 'Sora', system-ui, sans-serif;
+  letter-spacing: 0.03em;
+  word-spacing: 0.12em;
+  line-height: 1.75;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-default);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-faint);
+}
+
+/* Focus styles */
+:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* Selection */
+::selection {
+  background: var(--color-primary-200);
+  color: var(--color-primary-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* TV layout — full-width, larger tap targets, bigger focus rings */
+.tv-layout {
+  font-size: calc(16px * var(--tv-font-scale));
+}
+
+.tv-layout :focus-visible {
+  outline: 4px solid var(--color-primary-500);
+  outline-offset: 4px;
+}
+
+.tv-layout button,
+.tv-layout a,
+.tv-layout [role="button"] {
+  min-height: 3rem;
+  min-width: 3rem;
+}
+
+/* 4K / large screen safe zones */
+@media (min-width: 3840px) {
+  html { font-size: 24px; }
+}
+@media (min-width: 1920px) and (max-width: 3839px) {
+  .tv-layout { font-size: 20px; }
+}
