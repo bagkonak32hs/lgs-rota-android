@@ -81,13 +81,14 @@ public class PlayBillingPlugin extends Plugin implements PurchasesUpdatedListene
                     .setProductList(productList)
                     .build();
 
-            billingClient.queryProductDetailsAsync(params, (billingResult, productDetailsList) -> {
+            billingClient.queryProductDetailsAsync(params, (billingResult, queryResult) -> {
                 if (billingResult.getResponseCode() != BillingClient.BillingResponseCode.OK) {
                     call.reject("Ürünler alınamadı: " + billingResult.getDebugMessage(), "QUERY_FAILED");
                     return;
                 }
 
                 JSArray products = new JSArray();
+                List<ProductDetails> productDetailsList = queryResult.getProductDetailsList();
                 for (ProductDetails pd : productDetailsList) {
                     cachedDetails.put(pd.getProductId(), pd);
                     JSObject pObj = new JSObject();
