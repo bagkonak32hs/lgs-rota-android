@@ -1,4 +1,8 @@
-import { getSetting, setSetting } from '@storage/supabase'
+import { getSetting } from '@storage/supabase'
+import { supabase as _supabase } from '@storage/supabase/client'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sb = _supabase as any
 
 export type AnalyticsEventName =
   | 'session_start'
@@ -32,7 +36,7 @@ export function trackEvent(
     localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
 
     if (typeof window !== 'undefined') {
-      void setSetting(CLOUD_SETTING_KEY, list).catch(() => {})
+      void sb.rpc('track_analytics_event', { p_name: name, p_props: props ?? null }).then(() => {}, () => {})
     }
   } catch { /* ignore */ }
 }

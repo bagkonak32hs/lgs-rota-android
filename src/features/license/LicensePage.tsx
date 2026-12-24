@@ -114,8 +114,8 @@ export default function LicensePage() {
       })
       setReceiptNote('')
       setReceiptImg(undefined)
-    } catch {
-      setReceiptMsg({ ok: false, text: 'Dekont gönderilemedi, lütfen tekrar deneyin.' })
+    } catch (err) {
+      setReceiptMsg({ ok: false, text: err instanceof Error ? err.message : 'Dekont gönderilemedi, lütfen tekrar deneyin.' })
     } finally {
       setSubmittingReceipt(false)
     }

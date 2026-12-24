@@ -2,7 +2,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X, Home, BookOpen, Target, BarChart3, Gamepad2, Trophy,
-  AlertCircle, Heart, Zap, Settings, LogOut, ChevronRight, User, Map,
+  AlertCircle, Heart, Zap, Settings, LogOut, ChevronRight, User, Map, School,
 } from 'lucide-react'
 import { useStudentStore } from '@/app/stores/studentStore'
 import { useAppStore } from '@/app/stores/appStore'
@@ -10,6 +10,8 @@ import { cn } from '@utils/cn'
 import { supabase } from '@storage/supabase/client'
 import { getXPToNextLevel } from '@engines/gamification/levels'
 import { useLicense } from '@hooks/useLicense'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
+import { SchoolBadge } from './SchoolBadge'
 
 const NAV_GROUPS = [
   {
@@ -20,6 +22,7 @@ const NAV_GROUPS = [
       { to: '/lgs-arena', icon: Target,      label: 'LGS Arena'      },
       { to: '/missions',  icon: Zap,         label: 'Görevler'       },
       { to: '/analytics', icon: BarChart3,   label: 'İstatistikler'  },
+      ...(SCHOOL_ENABLED ? [{ to: '/okulum', icon: School, label: 'Okulum' }] : []),
     ],
   },
   {
@@ -33,7 +36,7 @@ const NAV_GROUPS = [
       { to: '/settings',     icon: Settings,    label: 'Ayarlar'         },
     ],
   },
-] as const
+]
 
 interface Props {
   open: boolean
@@ -182,6 +185,7 @@ export function MobileNav({ open, onClose }: Props) {
                               className={cn('shrink-0', isActive ? 'text-[var(--color-primary-400)]' : 'text-[var(--text-faint)]')}
                             />
                             <span className="flex-1">{item.label}</span>
+                            {item.to === '/okulum' && <SchoolBadge />}
                           </>
                         )}
                       </NavLink>

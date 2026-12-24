@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   getRehearsalWindowState,
+  rehearsalExamId,
+  rehearsalWeekFromExamId,
   selectWeeklyRehearsalQuestions,
 } from '../../src/engines/exam/WeeklyRehearsalService'
 import type { Question, SubjectCode } from '../../src/core/types'
@@ -36,6 +38,14 @@ function makePool(): Question[] {
 }
 
 describe('WeeklyRehearsalService', () => {
+  it('prova kimliği veritabanının kabul ettiği bir UUID olur ve haftaya geri çevrilir', () => {
+    const id = rehearsalExamId('2026-12-27')
+    expect(id).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/)
+    expect(rehearsalWeekFromExamId(id)).toBe('2026-12-27')
+    expect(rehearsalExamId('2027-01-03')).not.toBe(id)
+    expect(rehearsalWeekFromExamId('c0000000-0000-4000-8000-000000002026')).toBeNull()
+  })
+
   it('detects Sunday 09:20 Istanbul time as waiting_room', () => {
     // 2026-12-06 is Sunday; 06:20 UTC = 09:20 Europe/Istanbul (UTC+3)
     const d = new Date('2026-12-06T06:20:00Z')

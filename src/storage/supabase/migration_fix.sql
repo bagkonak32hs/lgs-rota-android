@@ -1,3 +1,4 @@
+-- !! ÇALIŞTIRMAYIN: erişim kurallarını eski haline döndürür. Güncel kurallar: security_2_lockdown.sql
 -- ═══════════════════════════════════════════════════════════════════════════
 -- SINAV KOÇUM — Şema Düzeltme Migration
 -- Supabase Dashboard → SQL Editor'a yapıştır ve çalıştır.

@@ -31,12 +31,12 @@
                 <data android:scheme="com.lgsrota.app" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
 
-            <!-- App Links (https://lgsrota.app) -->
+            <!-- App Links (https://www.lgsrota.com.tr) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="lgsrota.app" />
+                <data android:scheme="https" android:host="www.lgsrota.com.tr" />
             </intent-filter>
 
         </activity>

@@ -19,6 +19,14 @@ export interface AppNotification {
   icon: string
   createdAt: number
   read: boolean
+  /** Tıklanınca açılacak sayfa */
+  link?: string
+  /** Okul bildirimlerinde ilgili kayıt ve sahibi; aynı cihazda birden çok profil olabilir */
+  school?: { ref: string; studentId: string }
+}
+
+export function unreadSchoolRefs(list: AppNotification[], studentId: string | undefined): string[] {
+  return list.filter((n) => !n.read && n.school && n.school.studentId === studentId).map((n) => n.school!.ref)
 }
 
 interface NotificationState {
@@ -26,6 +34,7 @@ interface NotificationState {
   addNotification: (n: Omit<AppNotification, 'id' | 'createdAt' | 'read'>) => void
   markAllRead: () => void
   markRead: (id: string) => void
+  markSchoolRead: (studentId: string) => void
   clearAll: () => void
 }
 
@@ -45,6 +54,10 @@ export const useNotificationStore = create<NotificationState>()(
       markRead: (id) =>
         set((s) => ({
           notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
+        })),
+      markSchoolRead: (studentId) =>
+        set((s) => ({
+          notifications: s.notifications.map((n) => (n.school?.studentId === studentId ? { ...n, read: true } : n)),
         })),
       clearAll: () => set({ notifications: [] }),
     }),

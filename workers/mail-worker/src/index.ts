@@ -1,5 +1,11 @@
+import { authMails, escapeHtml, inviteMail, verifyHook, type Mail } from './accountMail'
+
 export interface Env {
   SUPPORT_INBOX: KVNamespace
+  AUTH_SUPABASE_URL: string
+  AUTH_SUPABASE_ANON_KEY: string
+  /** Supabase > Authentication > Hooks > Send Email anahtarı (gizli) */
+  SEND_EMAIL_HOOK_SECRET?: string
   SUPABASE_URL?: string
   SUPABASE_SERVICE_ROLE_KEY?: string
   EMAIL: {
@@ -38,12 +44,11 @@ interface SupportMessageRecord {
 
 const ADMIN_FORWARD_EMAIL = 'bagkonak32hs@gmail.com'
 const FROM_EMAIL = 'info@lgsrota.com.tr'
-const ADMIN_HEADER_TOKEN = 'lgsrota-admin-mail-v1'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, x-lgsrota-admin',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
 }
 
 function json(data: unknown, status = 200): Response {
@@ -53,8 +58,24 @@ function json(data: unknown, status = 200): Response {
   })
 }
 
-function isAuthorizedAdmin(req: Request): boolean {
-  return req.headers.get('x-lgsrota-admin') === ADMIN_HEADER_TOKEN
+/** İsteği yapanın oturumunu Supabase'e doğrulatır; yalnızca platform yöneticileri geçer. */
+async function isAuthorizedAdmin(req: Request, env: Env): Promise<boolean> {
+  const authorization = req.headers.get('Authorization') ?? ''
+  if (!/^Bearer \S+$/.test(authorization)) return false
+  try {
+    const res = await fetch(`${env.AUTH_SUPABASE_URL}/rest/v1/rpc/school_is_platform_admin`, {
+      method: 'POST',
+      headers: { apikey: env.AUTH_SUPABASE_ANON_KEY, Authorization: authorization, 'Content-Type': 'application/json' },
+      body: '{}',
+    })
+    return res.ok && (await res.json()) === true
+  } catch {
+    return false
+  }
+}
+
+async function sendMail(env: Env, mail: Mail): Promise<void> {
+  await env.EMAIL.send({ from: { email: FROM_EMAIL, name: 'LGS Rota' }, replyTo: FROM_EMAIL, ...mail })
 }
 
 function extractReadableBody(rawText: string): string {
@@ -102,7 +123,7 @@ export default {
             ...(record.senderEmail ? { replyTo: record.senderEmail } : {}),
             subject: `[LGS Rota · ${record.category}] ${record.subject}`,
             text: `Gönderen: ${record.senderName} (${record.senderEmail || 'e-posta belirtilmedi'})\nKategori: ${record.category}\n\n${record.body}`,
-            html: `<p><strong>Gönderen:</strong> ${record.senderName} (${record.senderEmail || 'e-posta belirtilmedi'})</p><p><strong>Kategori:</strong> ${record.category}</p><hr/><p>${record.body.replace(/\n/g, '<br/>')}</p>`,
+            html: `<p><strong>Gönderen:</strong> ${escapeHtml(record.senderName)} (${escapeHtml(record.senderEmail || 'e-posta belirtilmedi')})</p><p><strong>Kategori:</strong> ${escapeHtml(record.category)}</p><hr/><p>${escapeHtml(record.body).replace(/\n/g, '<br/>')}</p>`,
           })
         } catch {
           // E-posta gönderimi başarısız olsa da kayıt KV'de saklanır
@@ -116,7 +137,7 @@ export default {
 
     // 2. Admin Gelen Kutusu Listeleme
     if (url.pathname === '/inbox' && request.method === 'GET') {
-      if (!isAuthorizedAdmin(request)) return json({ error: 'Yetkisiz' }, 401)
+      if (!(await isAuthorizedAdmin(request, env))) return json({ error: 'Yetkisiz' }, 401)
       const list = await env.SUPPORT_INBOX.list({ limit: 100 })
       const items = await Promise.all(
         list.keys.map(async (k) => {
@@ -132,7 +153,7 @@ export default {
 
     // 3. Admin Panelinden Yanıt / Yeni E-posta Gönderme
     if ((url.pathname === '/reply' || url.pathname === '/send') && request.method === 'POST') {
-      if (!isAuthorizedAdmin(request)) return json({ error: 'Yetkisiz' }, 401)
+      if (!(await isAuthorizedAdmin(request, env))) return json({ error: 'Yetkisiz' }, 401)
       try {
         const body = (await request.json()) as {
           id?: string
@@ -177,7 +198,7 @@ export default {
 
     // 4. Durum Güncelleme (Arşivle / Açık)
     if (url.pathname === '/status' && request.method === 'PATCH') {
-      if (!isAuthorizedAdmin(request)) return json({ error: 'Yetkisiz' }, 401)
+      if (!(await isAuthorizedAdmin(request, env))) return json({ error: 'Yetkisiz' }, 401)
       const body = (await request.json()) as { id: string; status: SupportMessageRecord['status'] }
       const raw = await env.SUPPORT_INBOX.get(body.id)
       if (!raw) return json({ ok: false, error: 'Bulunamadı' }, 404)
@@ -189,7 +210,7 @@ export default {
 
     // 5. Mesaj Silme
     if (url.pathname === '/delete' && request.method === 'DELETE') {
-      if (!isAuthorizedAdmin(request)) return json({ error: 'Yetkisiz' }, 401)
+      if (!(await isAuthorizedAdmin(request, env))) return json({ error: 'Yetkisiz' }, 401)
       const id = url.searchParams.get('id')
       if (!id) return json({ ok: false, error: 'id zorunludur' }, 400)
       await env.SUPPORT_INBOX.delete(id)
@@ -198,9 +219,45 @@ export default {
 
     // 6. Haftalık Veli Özeti Manuel Tetikleme (Admin)
     if (url.pathname === '/weekly-summary' && request.method === 'POST') {
-      if (!isAuthorizedAdmin(request)) return json({ error: 'Yetkisiz' }, 401)
+      if (!(await isAuthorizedAdmin(request, env))) return json({ error: 'Yetkisiz' }, 401)
       const result = await sendWeeklyParentSummaries(env)
       return json(result, result.ok ? 200 : 500)
+    }
+
+    // 7. Okul daveti: yetkiyi, alıcıyı ve gönderim sınırını veritabanı belirler
+    if (url.pathname === '/school-invite' && request.method === 'POST') {
+      const authorization = request.headers.get('Authorization') ?? ''
+      if (!/^Bearer \S+$/.test(authorization)) return json({ ok: false, error: 'Yetkisiz' }, 401)
+      try {
+        const { code } = (await request.json()) as { code: string }
+        const res = await fetch(`${env.AUTH_SUPABASE_URL}/rest/v1/rpc/school_invite_mail`, {
+          method: 'POST',
+          headers: { apikey: env.AUTH_SUPABASE_ANON_KEY, Authorization: authorization, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ p_code: String(code) }),
+        })
+        const data = (await res.json()) as Parameters<typeof inviteMail>[0] & { code: string; message?: string }
+        if (!res.ok) return json({ ok: false, error: data.code === 'P0001' ? data.message : 'Davet gönderilemedi' }, 403)
+        await sendMail(env, inviteMail(data))
+        return json({ ok: true })
+      } catch (err) {
+        console.error('school-invite', err)
+        return json({ ok: false, error: 'E-posta gönderilemedi' }, 500)
+      }
+    }
+
+    // 8. Supabase hesap postaları (onay, giriş kodu, şifre yenileme)
+    if (url.pathname === '/auth-email' && request.method === 'POST') {
+      const body = await request.text()
+      if (!env.SEND_EMAIL_HOOK_SECRET || !(await verifyHook(request.headers, body, env.SEND_EMAIL_HOOK_SECRET))) {
+        return json({ error: { http_code: 401, message: 'Geçersiz imza' } }, 401)
+      }
+      try {
+        await Promise.all(authMails(JSON.parse(body), env.AUTH_SUPABASE_URL).map((m) => sendMail(env, m)))
+        return json({})
+      } catch (err) {
+        console.error('auth-email', err)
+        return json({ error: { http_code: 500, message: 'E-posta gönderilemedi' } }, 500)
+      }
     }
 
     return json({ ok: true, service: 'lgs-rota-mail' })

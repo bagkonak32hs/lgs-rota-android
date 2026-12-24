@@ -43,6 +43,13 @@ describe('Entitlement resolution (resolveEntitlement)', () => {
     expect(res.features.mockExam).toBe(false)
   })
 
+  it('keeps a wider school license over a pro subscription, and the subscription when equal', () => {
+    const school = (features: LicenseStatus['features']): LicenseStatus => ({ valid: true, license: null, features })
+    expect(resolveEntitlement(makeSub({ edition: 'pro' }), school(FULL_FEATURES)).features).toEqual(FULL_FEATURES)
+    expect(resolveEntitlement(makeSub({ edition: 'premium' }), school(PRO_FEATURES)).features).toEqual(FULL_FEATURES)
+    expect(resolveEntitlement(makeSub({ status: 'expired' }), school(PRO_FEATURES)).features).toEqual(PRO_FEATURES)
+  })
+
   it('grants PRO_FEATURES for active pro subscription', () => {
     const res = resolveEntitlement(makeSub({ edition: 'pro', status: 'active' }), FREE_STATUS)
     expect(res.valid).toBe(true)

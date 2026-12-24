@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronRight, ChevronLeft, Check } from 'lucide-react'
 import { Button } from '@components/ui/Button'
-import { setSetting } from '@storage/supabase'
 import { cn } from '@utils/cn'
 import type { Grade } from '@core/types'
 
@@ -48,10 +47,6 @@ export default function OnboardingPage() {
   })
 
   async function handleComplete() {
-    await setSetting('onboardingCompleted', true)
-    await setSetting('defaultGrade', data.grade)
-    await setSetting('dailyGoalMinutes', data.dailyMinutes ?? 30)
-    await setSetting('goal', data.goal)
     navigate('/profile', { replace: true })
   }
 

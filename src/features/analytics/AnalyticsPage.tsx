@@ -357,9 +357,9 @@ async function loadTrend(studentId: string): Promise<TrendPoint[]> {
       .gte('started_at', since14d),
     sb
       .from('exam_results')
-      .select('completed_at, correct, total_questions')
+      .select('created_at, correct, total_questions')
       .eq('student_id', studentId)
-      .gte('completed_at', since14d),
+      .gte('created_at', since14d),
   ])
 
   const rawSessions = [
@@ -369,7 +369,7 @@ async function loadTrend(studentId: string): Promise<TrendPoint[]> {
       total: ((a.question_ids as string[]) ?? []).length,
     })),
     ...((exams ?? []) as Array<Record<string, unknown>>).map((e) => ({
-      startedAt: e.completed_at as string,
+      startedAt: e.created_at as string,
       correct: (e.correct as number) ?? 0,
       total: (e.total_questions as number) ?? 0,
     })),

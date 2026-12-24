@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Mail, Lock, Eye, EyeOff, User, Loader2, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { Mail, Lock, Eye, EyeOff, User, Loader2, ArrowRight, CheckCircle2, School } from 'lucide-react'
 import { supabase } from '@storage/supabase/client'
 import { studentRepository } from '@storage/supabase'
 import { studentService } from '@engines/student/StudentService'
 import { getSetting } from '@storage/supabase'
 import { cn } from '@utils/cn'
-import { isNativeAndroid, openExternalUrl } from '@platform/index'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
+import { isNativeAndroid, openExternalUrl, publicUrl } from '@platform/index'
 
 // ── Sabit seed'li rastgele (hydration mismatch olmaz) ─────────────────────────
 function seededRng(seed: number) {
@@ -50,7 +51,7 @@ const ORBS = [
 ]
 
 type Tab = 'login' | 'signup'
-type SignupStep = 'credentials' | 'profile'
+type SignupStep = 'credentials' | 'profile' | 'verify'
 
 export default function AuthPage() {
   const navigate = useNavigate()
@@ -76,6 +77,7 @@ export default function AuthPage() {
   const [signupLoading, setSignupLoading] = useState(false)
   const [signupError, setSignupError]     = useState('')
   const [signupDone, setSignupDone]       = useState(false)
+  const [signupCode, setSignupCode]       = useState('')
   // Auth hesabı var ama profil yok — login'den gelen recovery
   const [recoveryUserId, setRecoveryUserId] = useState<string | null>(null)
 
@@ -177,14 +179,44 @@ export default function AuthPage() {
 
     if (!userId) {
       // Normal kayıt — önce auth hesabı oluştur
-      const { data, error } = await supabase.auth.signUp({ email, password: signupPass })
+      const { data, error } = await supabase.auth.signUp({
+        email, password: signupPass,
+        options: { emailRedirectTo: publicUrl('/auth/callback') },
+      })
       if (error || !data.user) {
         setSignupError(mapAuthError(error?.message ?? ''))
+        setSignupLoading(false); return
+      }
+      if (data.user.identities?.length === 0) {
+        setSignupError('Bu e-posta zaten kayıtlı. Giriş yapmayı dene.')
+        setSignupLoading(false); return
+      }
+      if (!data.session) {
+        // E-posta onaylanmadan oturum yok; profil onaydan sonra oluşturulur
+        setSignupStep('verify')
         setSignupLoading(false); return
       }
       userId = data.user.id
     }
 
+    await finishSignup(userId, email)
+  }
+
+  async function handleVerifyCode() {
+    if (!signupCode.trim()) return
+    setSignupLoading(true); setSignupError('')
+    const email = signupEmail.trim().toLowerCase()
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: signupCode.trim(), type: 'email' })
+    if (error || !data.user) {
+      setSignupError('Kod hatalı veya süresi dolmuş.')
+      setSignupLoading(false); return
+    }
+    setRecoveryUserId(data.user.id)
+    setSignupStep('profile')
+    await finishSignup(data.user.id, email)
+  }
+
+  async function finishSignup(userId: string, email: string) {
     try {
       const student = await studentService.createStudentWithAuth(
         signupName.trim(), signupGrade, userId, email
@@ -649,6 +681,29 @@ export default function AuthPage() {
                       </motion.div>
                     )}
 
+                    {/* E-posta onayı */}
+                    {signupStep === 'verify' && (
+                      <motion.div key="verify"
+                        initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }}
+                        transition={{ duration: 0.2 }} className="space-y-5"
+                      >
+                        <p className="text-sm text-white/80 leading-relaxed">
+                          <strong className="text-white break-all">{signupEmail.trim().toLowerCase()}</strong> adresine gönderilen kodu gir veya e-postadaki bağlantıya tıkla. Gelmediyse istenmeyen (spam) klasörüne bak.
+                        </p>
+                        <GlassInput icon={<Lock size={15} />} type="text" value={signupCode}
+                          onChange={setSignupCode} placeholder="Onay kodu" maxLength={10}
+                          onEnter={handleVerifyCode} autoFocus />
+                        <AnimatePresence>{signupError && <ErrorBubble message={signupError} />}</AnimatePresence>
+                        <PrimaryButton onClick={handleVerifyCode}
+                          disabled={!signupCode.trim()} loading={signupLoading}
+                          label="Onayla" icon={<ArrowRight size={16} />} />
+                        <button type="button" onClick={() => { setSignupStep('profile'); setSignupError(''); setSignupCode('') }}
+                          className="w-full text-xs font-semibold text-white/60 hover:text-white">
+                          Geri dön ve kodu yeniden iste
+                        </button>
+                      </motion.div>
+                    )}
+
                     {/* Adım 2 */}
                     {signupStep === 'profile' && (
                       <motion.div key="profile"
@@ -732,6 +787,16 @@ export default function AuthPage() {
             </AnimatePresence>
           </div>
         </motion.div>
+
+        {/* Uygulamada adres çubuğu yok; okul paneline buradan girilir */}
+        {SCHOOL_ENABLED && isNativeAndroid() && (
+          <button type="button" onClick={() => navigate('/okul')}
+            className="mx-auto flex min-h-11 items-center gap-2 px-4 text-sm font-bold"
+            style={{ color: 'rgba(255,255,255,0.7)' }}>
+            <School size={16} />
+            Okul yöneticisi / öğretmen girişi
+          </button>
+        )}
 
         {/* Alt yazı */}
         <motion.p

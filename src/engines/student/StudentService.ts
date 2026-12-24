@@ -1,30 +1,16 @@
 import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
-import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
 import { curriculumService } from '@engines/curriculum/CurriculumService'
 import { gamificationService } from '@engines/gamification/GamificationService'
 import type { StudentProfile } from '@core/types'
-import { SAMPLE_QUESTIONS } from '@data/sampleQuestions'
-import { LGS_QUESTIONS } from '@data/lgsQuestions'
-import { LGS_REAL_QUESTIONS } from '@data/lgsRealQuestions'
 import { useStudentStore } from '@app/stores/studentStore'
 import { useAppStore } from '@app/stores/appStore'
 import { supabase as _supabase } from '@storage/supabase/client'
 const _sb = _supabase as any
 
-const ALL_QUESTIONS = [...SAMPLE_QUESTIONS, ...LGS_QUESTIONS, ...LGS_REAL_QUESTIONS]
-
 export class StudentService {
+  // Soru bankası yalnızca admin panelinden yüklenir
   async initializeApp(): Promise<void> {
     await curriculumService.initialize()
-    await this.seedQuestionsIfNeeded()
-  }
-
-  private async seedQuestionsIfNeeded(): Promise<void> {
-    const count = await questionRepository.getTotalCount()
-    if (count >= ALL_QUESTIONS.length) return
-    console.log(`[Seed] ${count} soru var, ${ALL_QUESTIONS.length} yükleniyor...`)
-    await questionRepository.saveBatch(ALL_QUESTIONS)
-    console.log('[Seed] Sorular Supabase\'e yüklendi.')
   }
 
   async loginStudent(studentId: string): Promise<void> {

@@ -3,6 +3,7 @@ import { getSetting, setSetting } from '@storage/supabase'
 import { supabase as _supabase } from '@storage/supabase/client'
 import { billingService } from '@platform/billing/BillingService'
 import type { SubscriptionRecord, SubscriptionStatus } from '@platform/billing/types'
+import { getSchoolLicense } from './schoolLicense'
 
 const _sb = _supabase as any
 
@@ -272,96 +273,20 @@ export class LicenseEngine {
 
   async activateLicense(licenseKey: string, studentId?: string): Promise<LicenseStatus> {
     await this.loadPublicKey()
+    if (!studentId) {
+      return { valid: false, license: null, features: FREE_FEATURES, error: 'Lisansı etkinleştirmek için önce giriş yapın' }
+    }
 
     const licenseData = this.decodeKey(licenseKey)
     if (!licenseData) {
       const trimmed = licenseKey.trim().toUpperCase()
       if (trimmed.startsWith('LGS-')) {
-        try {
-          const { getSetting, setSetting } = await import('@storage/supabase')
-          const [bulkList, singleList] = await Promise.all([
-            getSetting<Array<{
-              code: string
-              institution: string
-              edition: 'pro' | 'premium'
-              days: number
-              redeemedByStudentId?: string
-            }>>('bulk_license_codes', []),
-            getSetting<IssuedSingleLicense[]>('issued_licenses', []),
-          ])
-
-          const foundBulk = Array.isArray(bulkList) ? bulkList.find((c) => c.code === trimmed) : undefined
-          const foundSingle = Array.isArray(singleList) ? singleList.find((c) => c.code === trimmed) : undefined
-
-          if (foundBulk || foundSingle) {
-            const target = foundSingle ?? foundBulk!
-            if (target.redeemedByStudentId && target.redeemedByStudentId !== studentId) {
-              return { valid: false, license: null, features: FREE_FEATURES, error: 'Bu lisans anahtarı başka bir öğrenci tarafından kullanılmış' }
-            }
-            const customerName = foundSingle ? foundSingle.customerName : foundBulk!.institution
-            const customerEmail = foundSingle?.customerEmail
-            const expMs = Date.now() + target.days * 86_400_000
-            const syntheticLicense: LicenseData = {
-              licenseId: target.code,
-              product: 'SinavKocum',
-              edition: target.edition as unknown as LicenseData['edition'],
-              customerId: studentId ?? 'key',
-              customerName,
-              allowedDevices: 3,
-              issueDate: new Date().toISOString(),
-              expiryDate: new Date(expMs).toISOString(),
-              features: FULL_FEATURES,
-              signature: 'admin-issued-key',
-              activationId: target.code,
-            }
-            const storedKey: StoredLicense = {
-              id: target.code,
-              raw: trimmed,
-              expiresAt: expMs,
-              activatedAt: Date.now(),
-              activationId: target.code,
-              edition: target.edition,
-              customerName,
-              customerEmail,
-            }
-            if (studentId) {
-              await patchStudentSettings(studentId, { license: storedKey })
-            } else {
-              await setSetting('stored_license', {
-                ...storedKey,
-                lastValidatedAt: Date.now(),
-                lastSeenAt: Date.now(),
-                machineId: await this.getMachineId(),
-              })
-            }
-            if (foundBulk) {
-              await setSetting(
-                'bulk_license_codes',
-                bulkList.map((c) =>
-                  c.code === trimmed
-                    ? { ...c, redeemedByStudentId: studentId ?? 'local', redeemedAt: new Date().toISOString() }
-                    : c
-                )
-              )
-            }
-            if (foundSingle) {
-              await setSetting(
-                'issued_licenses',
-                singleList.map((c) =>
-                  c.code === trimmed
-                    ? { ...c, redeemedByStudentId: studentId ?? 'local', redeemedAt: new Date().toISOString() }
-                    : c
-                )
-              )
-            }
-            return {
-              valid: true,
-              license: syntheticLicense,
-              features: getFeaturesForEdition(target.edition),
-              expiresAt: new Date(expMs),
-            }
-          }
-        } catch { /* fall through */ }
+        // Kodun geçerliliğine ve tek kullanımına sunucu karar verir
+        const { data, error } = await _sb.rpc('redeem_license_code', { p_code: trimmed, p_student: studentId })
+        if (error) {
+          return { valid: false, license: null, features: FREE_FEATURES, error: error.code === 'P0001' ? error.message : 'Lisans etkinleştirilemedi. Tekrar deneyin.' }
+        }
+        return this.evaluateStoredLicense(data as StoredLicense)
       }
       return { valid: false, license: null, features: FREE_FEATURES, error: 'Geçersiz lisans anahtarı formatı' }
     }
@@ -388,13 +313,7 @@ export class LicenseEngine {
       activationId: licenseData.activationId,
     }
 
-    if (studentId) {
-      // Per-öğrenci lisans: students.settings.license alanına kaydet
-      await patchStudentSettings(studentId, { license: storedLicense })
-    } else {
-      // Geriye dönük uyumluluk / admin paneli global lisansı
-      await setSetting('stored_license', { ...storedLicense, lastValidatedAt: Date.now(), lastSeenAt: Date.now(), machineId: await this.getMachineId() })
-    }
+    await patchStudentSettings(studentId, { license: storedLicense })
 
     return {
       valid: true,
@@ -409,31 +328,51 @@ export class LicenseEngine {
   async getStatus(studentId?: string): Promise<LicenseStatus> {
     const [sub, licStatus] = await Promise.all([
       billingService.getEntitlements().catch(() => null),
-      studentId ? this.getStudentStatus(studentId) : this.getGlobalStatus(),
+      studentId
+        ? this.getStudentStatus(studentId).then((own) => this.withSchoolLicense(studentId, own))
+        : this.getGlobalStatus(),
     ])
     return resolveEntitlement(sub, licStatus)
   }
 
+  /** Okul lisansı, bireysel lisans yoksa/bitmişse veya okul paketi daha genişse geçerli olur. */
+  private async withSchoolLicense(studentId: string, own: LicenseStatus): Promise<LicenseStatus> {
+    const school = await getSchoolLicense(studentId)
+    if (!school) return own
+    const ownIsCurrent = own.valid && !own.error
+    const schoolIsWider = school.edition === 'premium' && own.features === PRO_FEATURES
+    if (ownIsCurrent && !schoolIsWider) return own
+    return { valid: true, license: null, features: getFeaturesForEdition(school.edition), expiresAt: school.expiresAt }
+  }
+
   private async getStudentStatus(studentId: string): Promise<LicenseStatus> {
-    const [settings, directMap] = await Promise.all([
-      getStudentSettings(studentId),
-      getSetting<Record<string, StoredLicense | null>>('direct_student_licenses', {}).catch(() => ({} as Record<string, StoredLicense | null>)),
-    ])
-    const directEntry = directMap?.[studentId]
-    if (directEntry === null) {
+    const [settings, granted] = await Promise.all([getStudentSettings(studentId), this.getGrantedLicense(studentId)])
+    if (granted.found && !granted.license) {
       return { valid: false, license: null, features: FREE_FEATURES }
     }
-    const settingsEntry = settings.license as StoredLicense | undefined
-    const stored =
-      directEntry && (!settingsEntry || directEntry.expiresAt >= settingsEntry.expiresAt)
-        ? directEntry
-        : settingsEntry
+    const signed = await this.readSignedLicense(settings.license as StoredLicense | undefined)
+    const stored = granted.license && (!signed || granted.license.expiresAt >= signed.expiresAt) ? granted.license : signed
 
     if (!stored) {
       return { valid: false, license: null, features: FREE_FEATURES }
     }
 
     return this.evaluateStoredLicense(stored)
+  }
+
+  /** Yöneticinin tanımladığı veya kodla etkinleşen lisans; öğrenci bunu değiştiremez. */
+  private async getGrantedLicense(studentId: string): Promise<{ found: boolean; license: StoredLicense | null }> {
+    const { data } = await _sb.rpc('my_license', { p_student: studentId })
+    return data ?? { found: false, license: null }
+  }
+
+  /** Öğrenci kendi ayarını değiştirebildiği için oradaki lisans yalnızca imzası doğruysa geçerlidir. */
+  private async readSignedLicense(stored: StoredLicense | undefined): Promise<StoredLicense | undefined> {
+    const data = stored?.raw ? this.decodeKey(stored.raw) : null
+    if (!stored || !data || data.product !== 'SinavKocum') return undefined
+    await this.loadPublicKey()
+    if (!(await this.verifySignature(data))) return undefined
+    return { ...stored, expiresAt: new Date(data.expiryDate).getTime() }
   }
 
   private async getGlobalStatus(): Promise<LicenseStatus> {
@@ -582,14 +521,6 @@ export class LicenseEngine {
     } else {
       await setSetting('stored_license', null)
     }
-  }
-
-  private async getMachineId(): Promise<string> {
-    const existing = await getSetting<string | null>('machine_id', null)
-    if (existing) return existing
-    const id = crypto.randomUUID()
-    await setSetting('machine_id', id)
-    return id
   }
 }
 

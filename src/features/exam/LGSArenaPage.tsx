@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   X,
@@ -28,7 +28,7 @@ import { RehearsalWaitingRoomModal } from '@components/ui/RehearsalWaitingRoomMo
 import { SpeedReadingModal } from '@components/ui/SpeedReadingModal'
 import { LastWeekShieldModal } from '@components/ui/LastWeekShieldModal'
 import { StudentRoomsTab } from './StudentRoomsTab'
-import { selectWeeklyRehearsalQuestions, getRehearsalWindowState } from '@engines/exam/WeeklyRehearsalService'
+import { rehearsalExamId, selectWeeklyRehearsalQuestions, getRehearsalWindowState } from '@engines/exam/WeeklyRehearsalService'
 import { selectRoomQuestions, hasStudentCompletedRoom, publishRoomResult, type StudentRoom } from '@engines/exam/StudentRoomService'
 import { useStudentStore } from '@app/stores/studentStore'
 import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
@@ -48,7 +48,7 @@ import { LGS_REAL_QUESTIONS } from '@data/lgsRealQuestions'
 const SUBJECT_COUNTS: Record<string, number> = LGS_RULES.QUESTION_COUNTS
 
 const LGS_DEFINITION: ExamDefinition = {
-  id: 'lgs-2026-mock',
+  id: 'c0000000-0000-4000-8000-000000002026', // veritabanında UUID olmalı
   type: 'lgs_full',
   title: 'LGS Deneme Sınavı',
   description: 'Resmi LGS formatında tam deneme sınavı (2 oturum · 155 dk)',
@@ -137,6 +137,10 @@ export default function LGSArenaPage() {
   const [waitingRoomOpen, setWaitingRoomOpen] = useState(false)
   const [rehearsalWeekKey, setRehearsalWeekKey] = useState<string | null>(null)
   const [activeStudentRoom, setActiveStudentRoom] = useState<StudentRoom | null>(null)
+  // Okulum sayfasından gelen okul denemesi; sonucu herkese açık oda listesinde yayınlanmaz
+  const location = useLocation()
+  const [schoolExam] = useState(() => (location.state as { schoolExam?: StudentRoom } | null)?.schoolExam ?? null)
+  const schoolExamStarted = useRef(false)
   const [remedyLoading, setRemedyLoading] = useState(false)
   const [remedyNotice, setRemedyNotice] = useState<string | null>(null)
 
@@ -146,12 +150,13 @@ export default function LGSArenaPage() {
     setRemedyNotice(null)
     try {
       const sb = supabase as any
-      const { data } = await sb
-        .from('mistakes')
+      const { data, error } = await sb
+        .from('mistake_records')
         .select('question_id')
         .eq('student_id', profile.id)
         .eq('is_solved', false)
         .limit(20)
+      if (error) throw error
       const ids = (data ?? [])
         .map((r: { question_id?: string }) => r.question_id)
         .filter(Boolean) as string[]
@@ -171,7 +176,7 @@ export default function LGSArenaPage() {
     const sb = supabase as any
     sb.from('exam_definitions')
       .select('*')
-      .in('type', ['lgs_archive', 'lgs_full'])
+      .eq('type', 'lgs_archive')
       .then(({ data }: { data: Record<string, unknown>[] | null }) => {
         if (data) {
           setArchiveExams(data.map((d) => {
@@ -286,6 +291,13 @@ export default function LGSArenaPage() {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (!schoolExam || loading || schoolExamStarted.current) return
+    schoolExamStarted.current = true
+    navigate('.', { replace: true, state: null })
+    void startStudentRoom(schoolExam)
+  }, [loading])
 
   async function startStudentRoom(room: StudentRoom) {
     if (profile?.id && (room.alreadyCompleted || (await hasStudentCompletedRoom(room.id, profile.id)))) {
@@ -435,13 +447,8 @@ export default function LGSArenaPage() {
     const effectiveExamId = activeStudentRoom
       ? activeStudentRoom.id
       : rehearsalWeekKey
-        ? `lgs-rehearsal-${rehearsalWeekKey}`
+        ? rehearsalExamId(rehearsalWeekKey)
         : LGS_DEFINITION.id
-    const effectiveTitle = activeStudentRoom
-      ? `${activeStudentRoom.title} (Öğrenci Odası)`
-      : rehearsalWeekKey
-        ? `LGS Pazar 09:30 Canlı Prova (${rehearsalWeekKey})`
-        : LGS_DEFINITION.title
     const attempt: ExamAttempt = {
       id: attemptId,
       examDefinitionId: effectiveExamId,
@@ -470,16 +477,8 @@ export default function LGSArenaPage() {
     const accuracyPct = result.totalQuestions > 0
       ? Math.round((result.correct / result.totalQuestions) * 100) : 0
     const timeSpent = result.timeAnalysis?.totalSeconds ?? 0
-    if (!activeStudentRoom) {
-      await sb.from('exam_definitions').upsert({
-        id: effectiveExamId, type: LGS_DEFINITION.type, title: effectiveTitle,
-        description: LGS_DEFINITION.description ?? null,
-        subjects: LGS_DEFINITION.subjects, question_count: LGS_DEFINITION.questionCount,
-        time_limit_seconds: LGS_DEFINITION.timeLimitSeconds,
-        sessions: LGS_DEFINITION.sessions,
-        metadata: { ...(LGS_DEFINITION.metadata ?? {}), isRehearsal: Boolean(rehearsalWeekKey), rehearsalWeek: rehearsalWeekKey },
-        is_active: true,
-      })
+    if (!activeStudentRoom && rehearsalWeekKey) {
+      await sb.rpc('ensure_rehearsal_exam', { p_week: rehearsalWeekKey })
     }
     await sb.from('exam_attempts').upsert({
       id: attempt.id, exam_definition_id: attempt.examDefinitionId,
@@ -501,7 +500,7 @@ export default function LGSArenaPage() {
       time_spent_seconds: timeSpent,
       subject_results: result.subjectResults,
     })
-    if (activeStudentRoom) {
+    if (activeStudentRoom && activeStudentRoom.id !== schoolExam?.id) {
       await publishRoomResult({
         attemptId,
         roomId: activeStudentRoom.id,

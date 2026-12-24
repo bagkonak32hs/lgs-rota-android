@@ -2,7 +2,7 @@ import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Home, BookOpen, Target, BarChart3, Gamepad2, Trophy,
-  AlertCircle, Heart, Zap, Settings, LogOut, Flame, Map, Mail,
+  AlertCircle, Heart, Zap, Settings, LogOut, Flame, Map, Mail, School,
 } from 'lucide-react'
 import { useStudentStore } from '@/app/stores/studentStore'
 import { useAppStore } from '@/app/stores/appStore'
@@ -10,6 +10,8 @@ import { cn } from '@utils/cn'
 import { supabase } from '@storage/supabase/client'
 import { getLevelForXP, getXPToNextLevel } from '@engines/gamification/levels'
 import { useLicense } from '@hooks/useLicense'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
+import { SchoolBadge } from './SchoolBadge'
 
 /* ── Nav config with per-item accent colors ───────────── */
 interface NavConfig {
@@ -26,6 +28,7 @@ const NAV_PRIMARY: NavConfig[] = [
   { to: '/lgs-arena', icon: Target,   label: 'LGS Arena',     color: '#fb923c', activeBg: 'rgba(251,146,60,0.15)'  },
   { to: '/missions',  icon: Zap,      label: 'Görevler',      color: '#a78bfa', activeBg: 'rgba(167,139,250,0.15)' },
   { to: '/analytics', icon: BarChart3,label: 'İstatistikler', color: '#38bdf8', activeBg: 'rgba(56,189,248,0.15)'  },
+  ...(SCHOOL_ENABLED ? [{ to: '/okulum', icon: School, label: 'Okulum', color: '#2dd4bf', activeBg: 'rgba(45,212,191,0.15)' }] : []),
 ]
 
 const NAV_SECONDARY: NavConfig[] = [
@@ -107,6 +110,8 @@ function NavItem({ to, icon: Icon, label, color, activeBg }: NavConfig) {
           >
             {label}
           </span>
+
+          {to === '/okulum' && <SchoolBadge />}
 
           {/* Active dot */}
           {isActive && (

@@ -4,6 +4,7 @@ import { AppLayout } from '@components/layout/AppLayout'
 import { FullscreenLoader } from '@components/ui/FullscreenLoader'
 import { PageSkeleton } from '@components/ui/PageSkeleton'
 import { ErrorBoundary } from '@components/ui/ErrorBoundary'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
 
 // Lazy load all feature pages
 const SplashPage = lazy(() => import('@features/onboarding/SplashPage'))
@@ -48,6 +49,8 @@ const PrivacyPolicyPage = lazy(() => import('@features/settings/PrivacyPolicyPag
 
 const AdminPage = lazy(() => import('@features/admin/AdminPage'))
 const BilimYolundaPage = lazy(() => import('@features/landing/BilimYolundaPage'))
+const SchoolPage = lazy(() => import('@features/school/SchoolPage'))
+const MySchoolPage = lazy(() => import('@features/school/MySchoolPage'))
 
 function S({ children, inline = false }: { children: React.ReactNode; inline?: boolean }) {
   return (
@@ -202,12 +205,14 @@ export const router = createBrowserRouter([
         path: 'privacy',
         element: <S><PrivacyPolicyPage /></S>,
       },
+      ...(SCHOOL_ENABLED ? [{ path: 'okulum', element: <S inline><MySchoolPage /></S> }] : []),
     ],
   },
   {
     path: '/admin',
     element: <S><AdminPage /></S>,
   },
+  ...(SCHOOL_ENABLED ? [{ path: '/okul', element: <S><SchoolPage /></S> }] : []),
   {
     path: '*',
     element: <Navigate to="/home" replace />,

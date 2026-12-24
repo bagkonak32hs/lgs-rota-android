@@ -138,6 +138,19 @@ export function getRehearsalWindowState(date = new Date()): RehearsalWindowState
   }
 }
 
+// Veritabanında sınav kimlikleri UUID; hafta (YYYY-MM-DD) son haneye yazılır, herkes aynı kimliği üretir.
+const REHEARSAL_ID_PREFIX = 'b0000000-0000-4000-8000-0000'
+
+export function rehearsalExamId(weekKey: string): string {
+  return REHEARSAL_ID_PREFIX + weekKey.replaceAll('-', '')
+}
+
+/** Kimlik bir haftalık provaya aitse hafta anahtarını, değilse null döner. */
+export function rehearsalWeekFromExamId(examId: string): string | null {
+  const m = examId.startsWith(REHEARSAL_ID_PREFIX) && /^(\d{4})(\d{2})(\d{2})$/.exec(examId.slice(REHEARSAL_ID_PREFIX.length))
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : null
+}
+
 function fnv1aHash(str: string): number {
   let h = 2166136261
   for (let i = 0; i < str.length; i++) {
@@ -196,9 +209,7 @@ export async function fetchRehearsalRanking(
 ): Promise<RehearsalRankingStats | null> {
   try {
     const { data, error } = await sb
-      .from('exam_results')
-      .select('net_score, subject_results')
-      .eq('exam_definition_id', examDefinitionId)
+      .rpc('exam_ranking', { p_exam: examDefinitionId })
     if (error || !data || data.length === 0) return null
 
     const rows = data as Array<{ net_score?: number; subject_results?: SubjectResult[] }>

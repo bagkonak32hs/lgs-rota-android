@@ -1,7 +1,8 @@
 import { useRef, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Bell, X, CheckCheck, Trash2 } from 'lucide-react'
-import { useNotificationStore, type AppNotification } from '@app/stores/notificationStore'
+import { useNotificationStore, type AppNotification, type NotificationType } from '@app/stores/notificationStore'
 import { cn } from '@utils/cn'
 
 function timeAgo(ms: number): string {
@@ -12,6 +13,17 @@ function timeAgo(ms: number): string {
   return `${Math.floor(diff / 86_400_000)} gün önce`
 }
 
+/** Kendi bağlantısı olmayan bildirimlerin açacağı sayfa */
+const PAGE_BY_TYPE: Partial<Record<NotificationType, string>> = {
+  badge: '/achievements',
+  level_up: '/achievements',
+  daily_complete: '/missions',
+  weekly_complete: '/missions',
+  streak: '/missions',
+  quiz_complete: '/analytics',
+  xp_gain: '/analytics',
+}
+
 interface Props {
   open: boolean
   onClose: () => void
@@ -20,8 +32,17 @@ interface Props {
 
 export function NotificationPanel({ open, onClose, bellRef }: Props) {
   const { notifications, markAllRead, clearAll, markRead } = useNotificationStore()
+  const navigate = useNavigate()
   const panelRef = useRef<HTMLDivElement>(null)
   const unread = notifications.filter((n) => !n.read).length
+
+  function openNotification(n: AppNotification) {
+    markRead(n.id)
+    const link = n.link ?? PAGE_BY_TYPE[n.type]
+    if (!link) return
+    onClose()
+    navigate(link)
+  }
 
   useEffect(() => {
     if (!open) return
@@ -103,7 +124,7 @@ export function NotificationPanel({ open, onClose, bellRef }: Props) {
             ) : (
               <div className="divide-y divide-[var(--border-subtle)]">
                 {notifications.map((n) => (
-                  <NotificationItem key={n.id} n={n} onRead={() => markRead(n.id)} />
+                  <NotificationItem key={n.id} n={n} onOpen={() => openNotification(n)} />
                 ))}
               </div>
             )}
@@ -114,10 +135,10 @@ export function NotificationPanel({ open, onClose, bellRef }: Props) {
   )
 }
 
-function NotificationItem({ n, onRead }: { n: AppNotification; onRead: () => void }) {
+function NotificationItem({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
   return (
     <button
-      onClick={onRead}
+      onClick={onOpen}
       className={cn(
         'w-full flex items-start gap-3 px-4 py-3 text-left transition-colors',
         n.read

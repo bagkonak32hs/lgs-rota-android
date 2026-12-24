@@ -1,4 +1,8 @@
 import { getSetting, setSetting } from '@storage/supabase'
+import { supabase as _supabase } from '@storage/supabase/client'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sb = _supabase as any
 
 export interface BankAccountInfo {
   bankName: string
@@ -53,19 +57,12 @@ export async function fetchPaymentReceipts(): Promise<PaymentReceipt[]> {
   }
 }
 
+/** Dekontu yöneticiye iletir; gönderen listeyi göremez. */
 export async function submitPaymentReceipt(
   input: Omit<PaymentReceipt, 'id' | 'status' | 'createdAt'>
-): Promise<PaymentReceipt> {
-  const existing = await fetchPaymentReceipts()
-  const receipt: PaymentReceipt = {
-    ...input,
-    id: crypto.randomUUID(),
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-  }
-  const next = [receipt, ...existing].slice(0, 150)
-  await setSetting(RECEIPTS_KEY, next)
-  return receipt
+): Promise<void> {
+  const { error } = await sb.rpc('submit_payment_receipt', { p_receipt: input })
+  if (error) throw new Error(error.code === 'P0001' ? error.message : 'Dekont gönderilemedi, lütfen tekrar deneyin.')
 }
 
 export async function updatePaymentReceiptStatus(

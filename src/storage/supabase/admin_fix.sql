@@ -1,3 +1,4 @@
+-- !! ÇALIŞTIRMAYIN: erişim kurallarını eski haline döndürür. Güncel kurallar: security_2_lockdown.sql
 -- Admin panelinde tüm öğrenci verilerinin görünmesi için RLS düzeltmesi
 -- SORUN: Owner-only policy'ler admin sorgularını kısıtlıyor.
 -- ÇÖZÜM: SELECT için ek açık policy ekle.

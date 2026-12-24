@@ -11,6 +11,7 @@ interface ImportMetaEnv {
   readonly VITE_ENABLE_ONLINE_CONTENT?: string
   readonly VITE_ENABLE_ADMIN?: string
   readonly VITE_ENABLE_SOUND?: string
+  readonly VITE_ENABLE_SCHOOL?: string
   readonly VITE_LICENSE_SERVER_URL?: string
   readonly VITE_CONTENT_ENDPOINT_URL?: string
   readonly VITE_SUPPORT_EMAIL?: string

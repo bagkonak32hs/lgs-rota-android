@@ -3,6 +3,12 @@
   "name": "lgs-rota-mail",
   "main": "src/index.ts",
   "compatibility_date": "2026-06-01",
+  "keep_vars": true,
+  // Tarayıcıya zaten giden herkese açık değerler; yönetici kontrolü için
+  "vars": {
+    "AUTH_SUPABASE_URL": "https://pfwimplwdnbsdtiduvxb.supabase.co",
+    "AUTH_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmd2ltcGx3ZG5ic2R0aWR1dnhiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1ODQxMDMsImV4cCI6MjEwNzE2MDEwM30.GdawnslCWhI-crw9CC-_5K3kHyszoXVHfrXkpTfE07M"
+  },
   "kv_namespaces": [
     {
       "binding": "SUPPORT_INBOX",

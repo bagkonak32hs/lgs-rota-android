@@ -16,6 +16,13 @@ export function getPlatformName(): 'android' | 'web' {
   return isNativeAndroid() ? 'android' : 'web'
 }
 
+const WEB_ORIGIN = 'https://lgsrota.com.tr'
+
+/** E-postalardaki dönüş adresi. Uygulamanın kendi adresi (https://localhost) telefonda ve bilgisayarda açılmaz. */
+export function publicUrl(path: string): string {
+  return (isNativeAndroid() ? WEB_ORIGIN : window.location.origin) + path
+}
+
 export async function openExternalUrl(url: string): Promise<void> {
   if (isNativeAndroid()) {
     await Browser.open({ url, presentationStyle: 'popover' })
@@ -91,4 +98,25 @@ export async function printOrShareHtml(opts: {
   win.document.write(opts.html)
   win.document.close()
   return true
+}
+
+/** Metin dosyasını web'de indirir; Android WebView indirme yapamadığından orada paylaşım penceresini açar. */
+export async function saveTextFile(opts: { fileName: string; data: string; mimeType: string }): Promise<void> {
+  if (isNativeAndroid()) {
+    const { uri } = await Filesystem.writeFile({
+      path: opts.fileName,
+      data: opts.data,
+      directory: Directory.Cache,
+      encoding: Encoding.UTF8,
+    })
+    // Kullanıcı paylaşımdan vazgeçince eklenti hata fırlatır
+    await Share.share({ title: opts.fileName, url: uri, dialogTitle: opts.fileName }).catch(() => {})
+    return
+  }
+  const url = URL.createObjectURL(new Blob([opts.data], { type: opts.mimeType }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = opts.fileName
+  a.click()
+  URL.revokeObjectURL(url)
 }

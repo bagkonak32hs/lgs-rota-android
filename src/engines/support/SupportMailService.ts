@@ -1,5 +1,12 @@
+import { supabase } from '@storage/supabase/client'
+
 export const MAIL_WORKER_URL = 'https://lgs-rota-mail.wwwgreendevcodecom.workers.dev'
-const ADMIN_HEADER_TOKEN = 'lgsrota-admin-mail-v1'
+
+/** Servis, yönetici olduğunu bu oturum anahtarıyla Supabase'e sorarak doğrular. */
+async function adminHeaders(): Promise<Record<string, string>> {
+  const { data: { session } } = await supabase.auth.getSession()
+  return { Authorization: `Bearer ${session?.access_token ?? ''}` }
+}
 
 export interface SupportMessage {
   id: string
@@ -36,7 +43,7 @@ export async function sendSupportMessage(payload: {
 
 export async function fetchSupportInbox(): Promise<SupportMessage[]> {
   const res = await fetch(`${MAIL_WORKER_URL}/inbox`, {
-    headers: { 'x-lgsrota-admin': ADMIN_HEADER_TOKEN },
+    headers: await adminHeaders(),
   })
   if (!res.ok) return []
   const data = (await res.json()) as { items?: SupportMessage[] }
@@ -54,7 +61,7 @@ export async function sendAdminEmailReply(payload: {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-lgsrota-admin': ADMIN_HEADER_TOKEN,
+      ...(await adminHeaders()),
     },
     body: JSON.stringify(payload),
   })
@@ -69,7 +76,7 @@ export async function updateSupportMessageStatus(
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
-      'x-lgsrota-admin': ADMIN_HEADER_TOKEN,
+      ...(await adminHeaders()),
     },
     body: JSON.stringify({ id, status }),
   })
@@ -79,9 +86,7 @@ export async function updateSupportMessageStatus(
 export async function deleteSupportMessage(id: string): Promise<boolean> {
   const res = await fetch(`${MAIL_WORKER_URL}/delete?id=${encodeURIComponent(id)}`, {
     method: 'DELETE',
-    headers: {
-      'x-lgsrota-admin': ADMIN_HEADER_TOKEN,
-    },
+    headers: await adminHeaders(),
   })
   return res.ok
 }

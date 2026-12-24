@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
-import {
+import { School,
   Moon, Sun, Bell, Download, Upload, Trash2,
   ChevronRight, Shield, Info, LogOut, Users, Lock, KeyRound, Eye, EyeOff, CheckCircle2
 } from 'lucide-react'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
 import { useStudentStore } from '@app/stores/studentStore'
 import { useAppStore } from '@app/stores/appStore'
 import { TARGET_SCHOOLS_CATALOG } from '@engines/exam/LGSScoreEstimator'
@@ -287,6 +288,19 @@ export default function SettingsPage() {
         />
       </Section>
 
+      {SCHOOL_ENABLED && (
+        <Section title="Okul" delay={0.19}>
+          <ActionRow
+            label="Okulum"
+            description="Sınıfına katıl; ödev, deneme ve duyurularını gör"
+            icon={<School size={16} className="text-indigo-500" />}
+            iconBg="bg-indigo-500/10"
+            onClick={() => navigate('/okulum')}
+            showArrow
+          />
+        </Section>
+      )}
+
       {/* Account */}
       <Section title="Hesap" delay={0.2}>
         {authEmail && (
@@ -402,11 +416,15 @@ export default function SettingsPage() {
               if (!window.confirm('Hesabınızın ve tüm verilerinizin kalıcı olarak silinmesi için talep oluşturulsun mu?')) return
               const { data: userData } = await _supabase.auth.getUser()
               if (userData.user) {
-                await (_supabase as any).from('account_deletion_requests').insert({
+                const { error } = await (_supabase as any).from('account_deletion_requests').insert({
                   user_id: userData.user.id,
                   email: userData.user.email ?? null,
                   reason: 'Uygulama içi hesap silme talebi',
                 })
+                if (error) {
+                  window.alert('Talep kaydedilemedi. Lütfen info@lgsrota.com.tr adresine yazın.')
+                  return
+                }
               }
               await handleLogout()
             }}

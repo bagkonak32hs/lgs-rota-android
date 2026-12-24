@@ -13,5 +13,6 @@ export async function getSetting<T>(key: string, defaultValue: T): Promise<T> {
 }
 
 export async function setSetting(key: string, value: unknown): Promise<void> {
-  await _sb.from('app_settings').upsert({ key, value, updated_at: new Date().toISOString() })
+  const { error } = await _sb.from('app_settings').upsert({ key, value, updated_at: new Date().toISOString() })
+  if (error) throw new Error('Ayar kaydedilemedi')
 }

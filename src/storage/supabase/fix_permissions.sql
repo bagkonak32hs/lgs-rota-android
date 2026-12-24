@@ -1,3 +1,4 @@
+-- !! ÇALIŞTIRMAYIN: erişim kurallarını eski haline döndürür. Güncel kurallar: security_2_lockdown.sql
 -- ============================================================
 -- Sınav Koçum — İzin Düzeltme Scripti
 -- Supabase SQL Editor'da çalıştırın

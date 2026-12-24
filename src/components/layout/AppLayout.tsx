@@ -1,5 +1,5 @@
 import { Outlet, useNavigate, useLocation } from 'react-router-dom'
-import { useRef, useEffect, useState, useCallback } from 'react'
+import { lazy, Suspense, useRef, useEffect, useState, useCallback } from 'react'
 import { useAppStore } from '@/app/stores/appStore'
 import { useStudentStore } from '@/app/stores/studentStore'
 import { Sidebar } from './Sidebar'
@@ -17,6 +17,9 @@ import { getSetting, studentRepository } from '@storage/supabase'
 import { useNotificationStore } from '@/app/stores/notificationStore'
 import { loadQuarantineOverrides } from '@engines/question/QuestionQuality'
 import { Megaphone, Wrench, X } from 'lucide-react'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
+
+const SchoolNotifier = lazy(() => import('@features/school/SchoolNotifier'))
 
 export function AppLayout() {
   const currentStudentId = useAppStore((s) => s.currentStudentId)
@@ -224,6 +227,7 @@ export function AppLayout() {
       <MobileNav open={mobileNavOpen} onClose={closeMobileNav} />
 
       <ToastContainer />
+      {SCHOOL_ENABLED && <Suspense fallback={null}><SchoolNotifier /></Suspense>}
     </div>
   )
 }

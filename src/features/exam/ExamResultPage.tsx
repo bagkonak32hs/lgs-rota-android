@@ -5,7 +5,7 @@ import { Home, RotateCcw, TrendingUp, CheckCircle2, XCircle, Minus, Clock, Print
 import { Button } from '@components/ui/Button'
 import { LGS_RULES } from '@core/config/examRules'
 import { estimateLGSScore, compareWithTargetSchool } from '@engines/exam/LGSScoreEstimator'
-import { fetchRehearsalRanking, type RehearsalRankingStats } from '@engines/exam/WeeklyRehearsalService'
+import { rehearsalWeekFromExamId, fetchRehearsalRanking, type RehearsalRankingStats } from '@engines/exam/WeeklyRehearsalService'
 import { fetchRoomLeaderboard, publishRoomResult, type RoomLeaderboardEntry } from '@engines/exam/StudentRoomService'
 import { saveStudyPlan, type StudyPlanDay } from '@engines/study/StudyPlanService'
 import { useStudentStore } from '@app/stores/studentStore'
@@ -109,7 +109,7 @@ export default function ExamResultPage() {
     setResult(res)
     setDefinition(def)
     const isRoom = Boolean((def?.metadata as Record<string, unknown> | undefined)?.isStudentRoom)
-    if (res.examDefinitionId.startsWith('lgs-rehearsal-') || isRoom) {
+    if (rehearsalWeekFromExamId(res.examDefinitionId) || isRoom) {
       const stats = await fetchRehearsalRanking(res.examDefinitionId, res.netScore)
       if (isRoom) {
         const acc = totalQ > 0 ? Math.round((corr / totalQ) * 100) : 0

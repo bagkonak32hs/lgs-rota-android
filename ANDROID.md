@@ -11,6 +11,7 @@
 - `VITE_SUPABASE_ANON_KEY`
 - `VITE_SUPPORT_EMAIL`
 - `VITE_LGS_EXAM_DATE`
+- `VITE_ENABLE_SCHOOL` (`true`: okul modülü açık)
 
 > **Güvenlik:** `.env`, `*.pem`, `*.jks`, `*.keystore`, `keystore.properties` ve Google Service Account JSON dosyaları asla git'e veya APK/AAB içine eklenmez.
 
@@ -64,3 +65,4 @@ Tüm web rotaları Capacitor Android WebView içinde aynı kod tabanından çal�
 - `/mistakes`, `/favorites`, `/missions`, `/game-map`, `/achievements`, `/avatar`, `/analytics`
 - `/profile/:studentId`, `/parent`, `/settings`, `/offline`, `/about`, `/support`, `/privacy`
 - `/license` (Android'de abonelik durum ekranı), `/subscribe` (Android Google Play Paywall)
+- `/okulum` (öğrencinin okulu), `/okul` (yönetici/öğretmen paneli; uygulamada giriş ekranındaki bağlantıdan açılır)

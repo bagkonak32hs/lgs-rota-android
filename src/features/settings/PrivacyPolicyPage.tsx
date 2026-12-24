@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
             Gizlilik Politikası
           </h1>
         </div>
-        <p className="text-xs text-[var(--text-faint)] ml-[52px]">11 Ekim 2026</p>
+        <p className="text-xs text-[var(--text-faint)] ml-[52px]">24 Aralık 2026</p>
       </motion.div>
 
       <motion.div
@@ -51,6 +51,7 @@ export default function PrivacyPolicyPage() {
           </p>
           <p className="text-xs text-[var(--text-secondary)]">
             • 18 yaş altı öğrenciler için veli bilgilendirmesi ve onayı esastır; reklam veya üçüncü taraf veri satışı kesinlikle yapılmaz.
+            <br />• Bir okula katılırsan çalışma verilerini okul yöneticin ve sınıf öğretmenin görür. Bunun için veli onayı gerekir; okuldan istediğin an ayrılabilirsin.
             <br />• Arkadaş etkileşimleri yalnızca davet bağlantısıyla çalışır; açık profil veya yabancılarla mesajlaşma yoktur.
             <br />• Verilerini dilediğin an Ayarlar → Yedek Al ile JSON olarak indirebilir veya hesabını kalıcı olarak silebilirsin.
           </p>
@@ -95,7 +96,8 @@ export default function PrivacyPolicyPage() {
             'Teknik iyileştirme: Hataların tespiti ve platform performansının artırılması',
           ]} />
           <p className="mt-2 font-medium text-[var(--text-primary)]">
-            Verileriniz reklam, pazarlama veya üçüncü taraflarla paylaşım amacıyla kesinlikle kullanılmaz.
+            Verileriniz reklam veya pazarlama amacıyla kullanılmaz ve satılmaz. Öğrencinin kendi isteğiyle
+            katıldığı okulla yapılan paylaşım 5. bölümde açıklanmıştır.
           </p>
         </PolicySection>
 
@@ -126,8 +128,18 @@ export default function PrivacyPolicyPage() {
           </p>
         </PolicySection>
 
-        <PolicySection number="5" title="Üçüncü Taraf Hizmetleri">
-          <p className="mb-3">Platform yalnızca aşağıdaki üçüncü taraf altyapıyı kullanır:</p>
+        <PolicySection number="5" title="Okulla Paylaşım ve Üçüncü Taraf Hizmetleri">
+          <SubHeading>Okulla paylaşım</SubHeading>
+          <p className="mb-2">
+            Öğrenci, okulunun verdiği kodla ve veli onayını belirterek bir okula katılabilir. Katılım isteğe bağlıdır.
+          </p>
+          <BulletList items={[
+            'Okul yöneticisi ve sınıf öğretmeni; ad soyad, sınıf, son giriş, testler, denemeler, konu hakimiyeti, çalışma günleri, ödevler ve yanlış yapılan soruları görebilir.',
+            'E-posta adresi, veli bilgileri ve hesap ayarları okulla paylaşılmaz.',
+            'Öğrenci Okulum sayfasından okuldan ayrıldığında okulun bu verilere erişimi sona erer; daha önce hazırlanmış sınıf raporları okulda kalabilir.',
+          ]} />
+          <SubHeading>Hizmet sağlayıcılar</SubHeading>
+          <p className="mb-3">Platform aşağıdaki üçüncü taraf altyapıyı kullanır:</p>
           <div className="rounded-xl border border-[var(--border-default)] overflow-hidden">
             <div className="grid grid-cols-2 bg-[var(--bg-subtle)] px-4 py-2">
               <span className="text-xs font-bold text-[var(--text-muted)]">Hizmet</span>
@@ -136,6 +148,14 @@ export default function PrivacyPolicyPage() {
             <div className="grid grid-cols-2 px-4 py-3 border-t border-[var(--border-subtle)]">
               <span className="font-semibold text-[var(--text-primary)]">Supabase</span>
               <span className="text-[var(--text-muted)]">Veritabanı ve kimlik doğrulama</span>
+            </div>
+            <div className="grid grid-cols-2 px-4 py-3 border-t border-[var(--border-subtle)]">
+              <span className="font-semibold text-[var(--text-primary)]">Cloudflare</span>
+              <span className="text-[var(--text-muted)]">Site barındırma ve e-posta gönderimi</span>
+            </div>
+            <div className="grid grid-cols-2 px-4 py-3 border-t border-[var(--border-subtle)]">
+              <span className="font-semibold text-[var(--text-primary)]">Google</span>
+              <span className="text-[var(--text-muted)]">Google ile giriş ve Android uygulamasında abonelik ödemesi</span>
             </div>
           </div>
           <p className="mt-3">

@@ -1,3 +1,4 @@
+-- !! ÇALIŞTIRMAYIN: erişim kurallarını eski haline döndürür. Güncel kurallar: security_2_lockdown.sql
 -- ============================================================
 -- SINAV KOÇUM — Row Level Security Politikaları
 -- Supabase SQL Editor'da schema.sql'den SONRA çalıştırın

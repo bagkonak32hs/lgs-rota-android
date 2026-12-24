@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Upload, Database, RefreshCw, CheckCircle2, XCircle,
@@ -6,14 +6,15 @@ import {
   BookOpen, Brain, Target, Trophy, AlertTriangle,
   ChevronDown, ChevronUp, Download, Plus, Image, X,
   ShieldCheck, ShieldX, Key,
-  Lock, LogOut, Eye, EyeOff, TrendingUp, Zap, Heart,
+  LogOut, TrendingUp, Zap, Heart,
   ChevronRight,
   Mail,
   Send,
   Archive,
-  UserPlus,
   UserCog,
+  School,
 } from 'lucide-react'
+import { SCHOOL_ENABLED } from '@engines/license/schoolLicense'
 import { licenseEngine } from '@engines/license/LicenseEngine'
 import type { LicenseStatus } from '@engines/license/LicenseEngine'
 import type { StudentProfile } from '@core/types'
@@ -34,7 +35,7 @@ import {
   REPORT_REASON_LABELS,
   type QuestionReport,
 } from '@engines/question/QuestionReportService'
-import { getRehearsalWindowState } from '@engines/exam/WeeklyRehearsalService'
+import { rehearsalExamId, rehearsalWeekFromExamId, getRehearsalWindowState } from '@engines/exam/WeeklyRehearsalService'
 import {
   fetchSupportInbox,
   sendAdminEmailReply,
@@ -51,6 +52,8 @@ import {
   fetchBankAccountInfo,
   saveBankAccountInfo,
 } from '@engines/license/PaymentReceiptService'
+import { AdminAccounts } from './components/AdminAccounts'
+import { AdminLogin, signOutAccount } from './AdminLogin'
 import { BroadcastNotificationPanel } from './components/BroadcastNotificationPanel'
 import {
   fetchAdminAuditLog,
@@ -58,37 +61,12 @@ import {
   type AdminAuditEntry,
 } from './AdminAuditService'
 
-type Tab = 'overview' | 'students' | 'content' | 'rehearsal' | 'reports' | 'inbox' | 'license' | 'system' | 'settings'
+const AdminSchoolsTab = lazy(() => import('@features/school/AdminSchoolsTab'))
 
-interface AdminAccount {
-  id: string
-  name: string
-  email: string
-  passwordHash: string
-  role: 'full_admin'
-  createdAt: string
-}
+type Tab = 'overview' | 'students' | 'schools' | 'content' | 'rehearsal' | 'reports' | 'inbox' | 'license' | 'system' | 'settings'
 
-// ── Auth yardımcıları ──────────────────────────────────────────────────────────
-
+// Bakım modunda yöneticinin uygulamayı görebilmesi için; yetki vermez
 const SESSION_KEY = 'sk_admin_session'
-const DEFAULT_PASSWORD = 'admin1234'
-
-async function hashStr(s: string): Promise<string> {
-  const data = new TextEncoder().encode(s)
-  const buf = await crypto.subtle.digest('SHA-256', data)
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('')
-}
-
-async function checkPassword(input: string): Promise<boolean> {
-  const storedHash = await getSetting<string | null>('adminPasswordHash', null)
-  const inputHash = await hashStr(input)
-  if (storedHash ? inputHash === storedHash : inputHash === (await hashStr(DEFAULT_PASSWORD))) {
-    return true
-  }
-  const admins = await getSetting<AdminAccount[]>('adminUsers', [])
-  return Array.isArray(admins) && admins.some((a) => a.passwordHash === inputHash)
-}
 
 // ── Tip tanımları ──────────────────────────────────────────────────────────────
 
@@ -123,6 +101,7 @@ interface ImportResult { success: boolean; message: string }
 const NAV_TABS: { id: Tab; label: string; icon: typeof BarChart3; desc: string; color: string; bg: string }[] = [
   { id: 'overview',  label: 'Genel Bakış',  icon: BarChart3,     desc: 'Platform özeti',       color: '#818cf8', bg: 'rgba(129,140,248,0.14)' },
   { id: 'students',  label: 'Öğrenciler',   icon: Users,         desc: 'Kullanıcı yönetimi',   color: '#38bdf8', bg: 'rgba(56,189,248,0.14)'  },
+  ...(SCHOOL_ENABLED ? [{ id: 'schools' as const, label: 'Okullar', icon: School, desc: 'Okul, kota ve personel', color: '#2dd4bf', bg: 'rgba(45,212,191,0.14)' }] : []),
   { id: 'content',   label: 'İçerik',       icon: BookOpen,      desc: 'Soru ve müfredat',     color: '#34d399', bg: 'rgba(52,211,153,0.14)'  },
   { id: 'rehearsal', label: 'Canlı Prova',  icon: Trophy,        desc: 'Pazar 09:30 sıralama', color: '#f43f5e', bg: 'rgba(244,63,94,0.14)'   },
   { id: 'reports',   label: 'Soru Bildir',  icon: AlertTriangle, desc: 'Bildirim & karantina', color: '#fb923c', bg: 'rgba(251,146,60,0.14)'  },
@@ -131,108 +110,6 @@ const NAV_TABS: { id: Tab; label: string; icon: typeof BarChart3; desc: string; 
   { id: 'system',    label: 'Sistem',       icon: Settings2,     desc: 'Altyapı ayarları',     color: '#94a3b8', bg: 'rgba(148,163,184,0.14)' },
   { id: 'settings',  label: 'Ayarlar',      icon: UserCog,       desc: 'Admin & panel ayarları', color: '#a78bfa', bg: 'rgba(167,139,250,0.14)' },
 ]
-
-// ══════════════════════════════════════════════════════════════════════════════
-// AUTH GATE
-// ══════════════════════════════════════════════════════════════════════════════
-
-function AdminLoginScreen({ onAuth }: { onAuth: () => void }) {
-  const [password, setPassword] = useState('')
-  const [show, setShow] = useState(false)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => { setTimeout(() => inputRef.current?.focus(), 200) }, [])
-
-  async function handleLogin(e: React.FormEvent) {
-    e.preventDefault()
-    if (!password || loading) return
-    setLoading(true); setError('')
-    const ok = await checkPassword(password)
-    if (ok) {
-      try { sessionStorage.setItem(SESSION_KEY, '1') } catch { /* private mode */ }
-      onAuth()
-    } else {
-      setError('Şifre hatalı')
-      setPassword('')
-      setLoading(false)
-      inputRef.current?.focus()
-    }
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center p-6"
-      style={{ background: 'linear-gradient(135deg,#0f172a 0%,#1e293b 60%,#0f2040 100%)' }}>
-      <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ type: 'spring', damping: 20 }}
-        className="w-full max-w-sm">
-
-        {/* Logo */}
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 rounded-2xl mx-auto mb-4 flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)', boxShadow: '0 0 40px rgba(99,102,241,.4)' }}>
-            <Lock size={28} className="text-white" />
-          </div>
-          <h1 className="text-2xl font-black text-white">Admin Paneli</h1>
-          <p className="text-slate-400 text-sm mt-1">LGS Rota Yönetim Merkezi</p>
-        </div>
-
-        {/* Login card */}
-        <div className="rounded-2xl border border-slate-700/60 bg-slate-800/80 backdrop-blur-xl p-6 shadow-2xl">
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-400 mb-2 uppercase tracking-widest">
-                Admin Şifresi
-              </label>
-              <div className="relative">
-                <Lock size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
-                <input
-                  ref={inputRef}
-                  type={show ? 'text' : 'password'}
-                  value={password}
-                  onChange={e => { setPassword(e.target.value); setError('') }}
-                  placeholder="••••••••"
-                  className={cn(
-                    'w-full pl-10 pr-10 py-3 rounded-xl text-sm font-mono transition-all outline-none',
-                    'bg-slate-900/60 border text-white placeholder-slate-600',
-                    error
-                      ? 'border-red-500/60 focus:border-red-500'
-                      : 'border-slate-700 focus:border-indigo-500'
-                  )}
-                />
-                <button type="button" onClick={() => setShow(s => !s)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
-                  {show ? <EyeOff size={14} /> : <Eye size={14} />}
-                </button>
-              </div>
-              <AnimatePresence>
-                {error && (
-                  <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="text-xs text-red-400 font-semibold mt-1.5 flex items-center gap-1">
-                    <XCircle size={11} /> {error}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-            </div>
-
-            <button type="submit" disabled={!password || loading}
-              className="w-full py-3 rounded-xl font-bold text-sm text-white transition-all disabled:opacity-40 flex items-center justify-center gap-2"
-              style={{ background: 'linear-gradient(135deg,#6366f1,#818cf8)' }}>
-              {loading ? <RefreshCw size={15} className="animate-spin" /> : <ChevronRight size={15} />}
-              {loading ? 'Doğrulanıyor…' : 'Giriş Yap'}
-            </button>
-          </form>
-
-          <p className="text-center text-[11px] text-slate-600 mt-4">
-            Varsayılan şifre: <code className="text-slate-500 font-mono">admin1234</code>
-          </p>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
 
 // ══════════════════════════════════════════════════════════════════════════════
 // ANA ADMIN PANELİ
@@ -373,9 +250,7 @@ function AdminSidebar({
 
 /* ── Ana Admin Paneli ────────────────────────────────────────────────────── */
 export default function AdminPage() {
-  const [authed, setAuthed] = useState<boolean>(() => {
-    try { return sessionStorage.getItem(SESSION_KEY) === '1' } catch { return false }
-  })
+  const [authed, setAuthed] = useState(false)
   const [tab, setTab] = useState<Tab>('overview')
 
   // Admin paneli dark tema zorla — CSS değişkenleri karanlık değerlere geçsin
@@ -389,12 +264,19 @@ export default function AdminPage() {
     }
   }, [])
 
-  function handleLogout() {
+  async function handleLogout() {
     try { sessionStorage.removeItem(SESSION_KEY) } catch { /* */ }
+    // Oturum kapanmadan giriş ekranı açılırsa eski oturumla panele geri döner
+    await signOutAccount()
     setAuthed(false)
   }
 
-  if (!authed) return <AdminLoginScreen onAuth={() => setAuthed(true)} />
+  function handleAuth() {
+    try { sessionStorage.setItem(SESSION_KEY, '1') } catch { /* private mode */ }
+    setAuthed(true)
+  }
+
+  if (!authed) return <AdminLogin onAuth={handleAuth} />
 
   const ActiveTab = NAV_TABS.find(t => t.id === tab)!
 
@@ -466,6 +348,7 @@ export default function AdminPage() {
           <AnimatePresence mode="wait">
             {tab === 'overview'  && <OverviewTab  key="overview"  />}
             {tab === 'students'  && <StudentsTab  key="students"  />}
+            {tab === 'schools'   && <Suspense key="schools" fallback={null}><AdminSchoolsTab /></Suspense>}
             {tab === 'content'   && <ContentTab   key="content"   />}
             {tab === 'rehearsal' && <RehearsalTab key="rehearsal" />}
             {tab === 'reports'   && <ReportsTab   key="reports"   />}
@@ -2182,26 +2065,6 @@ function LicenseTab() {
 function SystemTab() {
   const [result, setResult] = useState<ImportResult | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
-  const [newPass, setNewPass] = useState('')
-  const [newPass2, setNewPass2] = useState('')
-  const [passMsg, setPassMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const [savingPass, setSavingPass] = useState(false)
-
-  async function handleChangePassword() {
-    if (!newPass || newPass.length < 6) { setPassMsg({ ok: false, text: 'En az 6 karakter gerekli' }); return }
-    if (newPass !== newPass2) { setPassMsg({ ok: false, text: 'Şifreler eşleşmiyor' }); return }
-    setSavingPass(true); setPassMsg(null)
-    try {
-      const hash = await hashStr(newPass)
-      await setSetting('adminPasswordHash', hash)
-      setPassMsg({ ok: true, text: 'Şifre güncellendi ✓' })
-      setNewPass(''); setNewPass2('')
-    } catch (err) {
-      setPassMsg({ ok: false, text: `Hata: ${err instanceof Error ? err.message : 'Bilinmeyen'}` })
-    }
-    setSavingPass(false)
-  }
-
   async function dangerousAction(key: string, action: () => Promise<void>) {
     if (confirming !== key) { setConfirming(key); return }
     setConfirming(null); setResult(null)
@@ -2227,8 +2090,6 @@ function SystemTab() {
       action: async () => { const { error } = await sb.from('quiz_sessions').delete().neq('id', ''); if (error) throw new Error(error.message) },
     },
   ]
-
-  const infoInputCls = 'w-full px-3 py-2 rounded-xl bg-(--bg-subtle) border border-(--border-default) text-(--text-primary) text-sm outline-none focus:border-indigo-400 transition-colors'
 
   return (
     <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
@@ -2260,98 +2121,8 @@ function SystemTab() {
             <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full text-emerald-700 bg-emerald-50">Aktif</span>
           </div>
           <p className="text-[11px] text-(--text-muted) leading-relaxed">
-            Anon key ile tüm uygulama tablolarına erişim açık. Supabase Auth entegrasyonunda kişisel politikalar devreye alınacak.
+            Herkes yalnızca kendi kayıtlarını görür; tüm kayıtlara platform yöneticileri erişir. Kurallar: security_2_lockdown.sql
           </p>
-        </div>
-      </div>
-
-      {/* RLS Düzeltmesi — Öğrenci Görünürlüğü */}
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 overflow-hidden mb-7">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-amber-200 dark:border-amber-800">
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-amber-100 dark:bg-amber-900/40">
-            <Database size={15} className="text-amber-600" />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-(--text-primary)">Öğrenci Görünürlük Düzeltmesi</p>
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">Eğer öğrenciler admin panelinde gözükmüyorsa bu SQL'i çalıştır</p>
-          </div>
-        </div>
-        <div className="p-5">
-          <p className="text-[11px] text-(--text-muted) mb-3 leading-relaxed">
-            <strong>Sorun:</strong> <code>students_owner</code> RLS policy'si admin sorgusunu da kısıtlıyor.
-            Aşağıdaki SQL'i Supabase Dashboard → SQL Editor'de çalıştır:
-          </p>
-          <pre className="text-[11px] font-mono bg-(--bg-subtle) rounded-xl p-4 overflow-x-auto text-(--text-primary) leading-relaxed select-all border border-(--border-default)">{`-- Tüm öğrenci verilerini admin panelinde okuma izni
-DROP POLICY IF EXISTS "students_read_all" ON public.students;
-CREATE POLICY "students_read_all"
-  ON public.students FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "student_stats_read_all" ON public.student_stats;
-CREATE POLICY "student_stats_read_all"
-  ON public.student_stats FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "mistake_records_read_all" ON public.mistake_records;
-CREATE POLICY "mistake_records_read_all"
-  ON public.mistake_records FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "favorite_questions_read_all" ON public.favorite_questions;
-CREATE POLICY "favorite_questions_read_all"
-  ON public.favorite_questions FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "student_achievements_read_all" ON public.student_achievements;
-CREATE POLICY "student_achievements_read_all"
-  ON public.student_achievements FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "xp_log_read_all" ON public.xp_log;
-CREATE POLICY "xp_log_read_all"
-  ON public.xp_log FOR SELECT USING (true);
-
-DROP POLICY IF EXISTS "quiz_sessions_read_all" ON public.quiz_sessions;
-CREATE POLICY "quiz_sessions_read_all"
-  ON public.quiz_sessions FOR SELECT USING (true);`}</pre>
-          <p className="text-[10px] text-(--text-faint) mt-3">
-            Bu policy yalnızca okuma (SELECT) izni verir. Yazma/silme işlemleri yine sahip doğrulamasına tabi kalır.
-          </p>
-        </div>
-      </div>
-
-      {/* Güvenlik — Şifre Değiştir */}
-      <div className="rounded-2xl border border-(--border-default) bg-(--bg-surface) overflow-hidden mb-7">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-(--border-subtle)" style={{ background: 'rgba(99,102,241,.04)' }}>
-          <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'rgba(99,102,241,.12)' }}>
-            <Lock size={15} style={{ color: '#6366f1' }} />
-          </div>
-          <div>
-            <p className="text-sm font-bold text-(--text-primary)">Admin Şifresi</p>
-            <p className="text-[11px] text-(--text-muted)">Varsayılan: admin1234 · Değiştirmeniz önerilir</p>
-          </div>
-        </div>
-        <div className="p-5 space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-(--text-muted) mb-1">Yeni Şifre</label>
-              <input type="password" value={newPass} onChange={e => setNewPass(e.target.value)}
-                placeholder="En az 6 karakter" className={infoInputCls} />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-(--text-muted) mb-1">Tekrar</label>
-              <input type="password" value={newPass2} onChange={e => setNewPass2(e.target.value)}
-                placeholder="Şifreyi tekrarla" className={infoInputCls} />
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <button onClick={handleChangePassword} disabled={savingPass || !newPass || !newPass2}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-sm text-white disabled:opacity-40 transition-all"
-              style={{ background: '#6366f1' }}>
-              {savingPass ? <RefreshCw size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
-              {savingPass ? 'Kaydediliyor…' : 'Şifreyi Güncelle'}
-            </button>
-            {passMsg && (
-              <span className={`text-sm font-semibold flex items-center gap-1 ${passMsg.ok ? 'text-emerald-600' : 'text-red-500'}`}>
-                {passMsg.ok ? <CheckCircle2 size={13} /> : <XCircle size={13} />} {passMsg.text}
-              </span>
-            )}
-          </div>
         </div>
       </div>
 
@@ -2588,10 +2359,10 @@ function RehearsalTab() {
       const { data } = await sb
         .from('exam_definitions')
         .select('id')
-        .ilike('id', 'lgs-rehearsal-%')
+        .eq('type', 'lgs_full')
       const found = ((data ?? []) as Array<{ id: string }>)
-        .map((d) => d.id.replace('lgs-rehearsal-', ''))
-        .filter(Boolean)
+        .map((d) => rehearsalWeekFromExamId(d.id))
+        .filter((w): w is string => w !== null)
       const merged = Array.from(new Set([winState.weekKey, ...found])).sort().reverse()
       setWeeks(merged)
     } catch { /* ignore */ }
@@ -2600,7 +2371,7 @@ function RehearsalTab() {
   async function loadWeekResults(weekKey: string) {
     setLoading(true)
     try {
-      const examId = `lgs-rehearsal-${weekKey}`
+      const examId = rehearsalExamId(weekKey)
       const [{ data: resRows }, { data: stuRows }] = await Promise.all([
         sb
           .from('exam_results')
@@ -3132,14 +2903,6 @@ function InboxTab() {
 // ══════════════════════════════════════════════════════════════════════════════
 
 function SettingsTab() {
-  const [admins, setAdmins] = useState<AdminAccount[]>([])
-  const [loadingAdmins, setLoadingAdmins] = useState(true)
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [adminMsg, setAdminMsg] = useState<{ ok: boolean; text: string } | null>(null)
-  const [savingAdmin, setSavingAdmin] = useState(false)
-
   const [siteTitle, setSiteTitle] = useState('LGS Rota')
   const [supportEmail, setSupportEmail] = useState('destek@lgsrota.com.tr')
   const [announcementBanner, setAnnouncementBanner] = useState('')
@@ -3164,8 +2927,7 @@ function SettingsTab() {
     let cancelled = false
     ;(async () => {
       try {
-        const [list, title, sEmail, banner, maint, reh, logs, bank] = await Promise.all([
-          getSetting<AdminAccount[]>('adminUsers', []),
+        const [title, sEmail, banner, maint, reh, logs, bank] = await Promise.all([
           getSetting<string>('siteTitle', 'LGS Rota'),
           getSetting<string>('supportEmail', 'destek@lgsrota.com.tr'),
           getSetting<string>('announcementBanner', ''),
@@ -3175,7 +2937,6 @@ function SettingsTab() {
           fetchBankAccountInfo(),
         ])
         if (cancelled) return
-        setAdmins(Array.isArray(list) ? list : [])
         setSiteTitle(title || 'LGS Rota')
         setSupportEmail(sEmail || 'destek@lgsrota.com.tr')
         setAnnouncementBanner(banner || '')
@@ -3188,66 +2949,12 @@ function SettingsTab() {
           setIban(bank.iban)
           setBankNote(bank.note ?? '')
         }
-      } finally {
-        if (!cancelled) setLoadingAdmins(false)
-      }
+      } catch { /* alanlar varsayılan değerleriyle kalır */ }
     })()
     return () => {
       cancelled = true
     }
   }, [])
-
-  async function handleAddAdmin(e: React.FormEvent) {
-    e.preventDefault()
-    if (!name.trim() || !email.trim() || password.length < 6) {
-      setAdminMsg({ ok: false, text: 'Ad, e-posta ve en az 6 karakterli şifre zorunludur.' })
-      return
-    }
-    if (admins.some((a) => a.email.toLowerCase() === email.trim().toLowerCase())) {
-      setAdminMsg({ ok: false, text: 'Bu e-posta ile kayıtlı bir admin zaten var.' })
-      return
-    }
-    setSavingAdmin(true)
-    setAdminMsg(null)
-    try {
-      const passwordHash = await hashStr(password)
-      const next: AdminAccount[] = [
-        ...admins,
-        {
-          id: crypto.randomUUID(),
-          name: name.trim(),
-          email: email.trim().toLowerCase(),
-          passwordHash,
-          role: 'full_admin',
-          createdAt: new Date().toISOString(),
-        },
-      ]
-      await setSetting('adminUsers', next)
-      setAdmins(next)
-      await logAdminAction('Admin Eklendi', `${name.trim()} (${email.trim().toLowerCase()})`)
-      await refreshAudit()
-      setName('')
-      setEmail('')
-      setPassword('')
-      setAdminMsg({ ok: true, text: 'Tam yetkili admin başarıyla eklendi.' })
-    } catch (err) {
-      setAdminMsg({ ok: false, text: err instanceof Error ? err.message : 'Admin eklenemedi' })
-    } finally {
-      setSavingAdmin(false)
-    }
-  }
-
-  async function handleRemoveAdmin(id: string) {
-    const removed = admins.find((a) => a.id === id)
-    const next = admins.filter((a) => a.id !== id)
-    await setSetting('adminUsers', next)
-    setAdmins(next)
-    if (removed) {
-      await logAdminAction('Admin Çıkarıldı', `${removed.name} (${removed.email})`)
-      await refreshAudit()
-    }
-    setAdminMsg({ ok: true, text: 'Admin yetkisi kaldırıldı.' })
-  }
 
   async function handleSaveGeneral(e: React.FormEvent) {
     e.preventDefault()
@@ -3313,115 +3020,7 @@ function SettingsTab() {
         </p>
       </div>
 
-      {/* Tam Yetkili Admin Ekleme / Çıkarma */}
-      <div className="rounded-2xl border border-violet-500/25 bg-white/[0.03] p-5 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-violet-500/20 flex items-center justify-center">
-              <UserPlus size={16} className="text-violet-300" />
-            </div>
-            <div>
-              <h3 className="text-sm font-bold text-white">Tam Yetkili Admin Hesapları</h3>
-              <p className="text-[11px] text-white/50">
-                Eklenen tüm adminler mevcut yönetici ile aynı tam yetkilere sahip olur ve şifreleriyle giriş yapabilir.
-              </p>
-            </div>
-          </div>
-          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300">
-            {1 + admins.length} Aktif Admin
-          </span>
-        </div>
-
-        {/* Ana Yönetici */}
-        <div className="p-3 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] flex items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold text-white">Ana Yönetici (Kurucu Hesap)</p>
-            <p className="text-[11px] text-white/55">Sistem şifresi ile tam erişim</p>
-          </div>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
-            Tam Yetkili · Sabit
-          </span>
-        </div>
-
-        {/* Eklenen Adminler Listesi */}
-        {loadingAdmins ? (
-          <p className="text-xs text-white/45 py-2">Yöneticiler yükleniyor...</p>
-        ) : admins.length === 0 ? (
-          <p className="text-xs text-white/45 py-2">Henüz ek admin eklenmedi.</p>
-        ) : (
-          <div className="space-y-2">
-            {admins.map((adm) => (
-              <div
-                key={adm.id}
-                className="p-3 rounded-xl border border-white/10 bg-white/[0.02] flex flex-wrap items-center justify-between gap-3"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-white">{adm.name}</span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-300">
-                      Tam Yetkili
-                    </span>
-                  </div>
-                  <p className="text-[11px] font-mono text-white/55 mt-0.5">{adm.email}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveAdmin(adm.id)}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 inline-flex items-center gap-1"
-                >
-                  <Trash2 size={12} />
-                  Çıkar
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Yeni Admin Ekle Formu */}
-        <form onSubmit={handleAddAdmin} className="pt-3 border-t border-white/10 space-y-3">
-          <p className="text-xs font-bold text-white/80">Yeni Tam Yetkili Admin Ekle</p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Ad Soyad"
-              className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/15 text-xs text-white outline-none focus:border-violet-400"
-            />
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="E-posta adresi"
-              className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/15 text-xs text-white outline-none focus:border-violet-400"
-            />
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Giriş şifresi (min 6)"
-              className="px-3 py-2 rounded-xl bg-slate-900/70 border border-white/15 text-xs text-white outline-none focus:border-violet-400"
-            />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            {adminMsg ? (
-              <p className={cn('text-xs font-semibold', adminMsg.ok ? 'text-emerald-300' : 'text-rose-300')}>
-                {adminMsg.text}
-              </p>
-            ) : (
-              <span />
-            )}
-            <button
-              type="submit"
-              disabled={savingAdmin}
-              className="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50"
-            >
-              <Plus size={14} />
-              {savingAdmin ? 'Ekleniyor...' : 'Admin Ekle'}
-            </button>
-          </div>
-        </form>
-      </div>
+      <AdminAccounts onChanged={() => void refreshAudit()} />
 
       {/* Genel Panel & Platform Ayarları */}
       <form onSubmit={handleSaveGeneral} className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-4">

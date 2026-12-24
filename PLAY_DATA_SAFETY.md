@@ -12,6 +12,7 @@
 | E-posta adresi, İsim | Supabase Auth & `students` tablosu | Hesap oluşturma, giriş ve profil yönetimi | Zorunlu (giriş için) |
 | Öğrenci sınıf düzeyi, test/sınav sonuçları, yanlışlar, XP/rozetler | Supabase (`quiz_sessions`, `exam_results`, `student_stats`, `mistake_records`) + yerel IndexedDB | Uygulama işlevselliği, ilerleme takibi ve kişiselleştirme | Zorunlu |
 | Satın alma token'ı, abonelik durumu, dönem bitiş tarihi | Google Play Billing → Supabase Edge Function → `subscriptions` tablosu | Abonelik doğrulama ve hak yönetimi | Yalnızca abone olanlar |
+| Okula katılan öğrencinin çalışma verileri (testler, denemeler, hakimiyet, ödevler, yanlışlar) | Öğrencinin katıldığı okulun yöneticisi ve sınıf öğretmeni (uygulama içinde) | Okul takibi; veli onayı kutusu işaretlenmeden katılım olmaz, öğrenci istediği an ayrılabilir | İsteğe bağlı |
 | Hesap silme talebi | Supabase `account_deletion_requests` tablosu | Kullanıcı talebiyle veri silme | İsteğe bağlı |
 
 ## 3. Hesap Silme (Play Zorunluluğu)

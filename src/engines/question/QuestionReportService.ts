@@ -1,4 +1,8 @@
 import { getSetting, setSetting } from '@storage/supabase'
+import { supabase as _supabase } from '@storage/supabase/client'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sb = _supabase as any
 
 export type QuestionReportReason =
   | 'broken_text'
@@ -86,17 +90,7 @@ export function submitQuestionReport(input: Omit<QuestionReport, 'id' | 'status'
   saveLocalReports(updated)
 
   if (typeof window !== 'undefined') {
-    void (async () => {
-      try {
-        const cloud = await getSetting<QuestionReport[]>(CLOUD_SETTING_KEY, [])
-        const base = Array.isArray(cloud) ? cloud : []
-        if (!base.some((r) => r.id === report.id)) {
-          const next = [report, ...base]
-          saveLocalReports(next)
-          await setSetting(CLOUD_SETTING_KEY, next)
-        }
-      } catch { /* ignore */ }
-    })()
+    void sb.rpc('submit_question_report', { p_report: report }).then(() => {}, () => {})
   }
 
   return report
