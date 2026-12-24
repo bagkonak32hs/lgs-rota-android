@@ -26,12 +26,13 @@ Deno.serve(async (req) => {
   try {
     // Verify Pub/Sub push token
     const expectedSecret = Deno.env.get('RTDN_WEBHOOK_SECRET')
-    if (expectedSecret) {
-      const auth = req.headers.get('Authorization')
-      const urlToken = new URL(req.url).searchParams.get('token')
-      if (auth !== `Bearer ${expectedSecret}` && urlToken !== expectedSecret) {
-        return new Response('Unauthorized', { status: 401 })
-      }
+    if (!expectedSecret) {
+      return new Response('RTDN_WEBHOOK_SECRET is not configured', { status: 503 })
+    }
+    const auth = req.headers.get('Authorization')
+    const urlToken = new URL(req.url).searchParams.get('token')
+    if (auth !== `Bearer ${expectedSecret}` && urlToken !== expectedSecret) {
+      return new Response('Unauthorized', { status: 401 })
     }
 
     const envelope = (await req.json()) as { message?: { data?: string } }
