@@ -23,11 +23,18 @@ function rowToQuestion(row: Record<string, unknown>): Question {
     source: (row.source as string) ?? undefined,
     tags: (row.tags as string[]) ?? [],
     explanation: (row.explanation as string) ?? undefined,
+    solution: rowToSolution(row.explanation),
     pageImageUrl: (row.page_image_url as string) ?? undefined,
     createdAt: row.created_at ? new Date(row.created_at as string).getTime() : Date.now(),
     updatedAt: Date.now(),
     type: 'multiple_choice' as const,
   } as unknown as Question
+}
+
+/** "LGS 2022 … Soru 1" gibi yalnızca kaynağı yazan kayıtlar çözüm sayılmaz. */
+function rowToSolution(explanation: unknown): Question['solution'] | undefined {
+  const text = typeof explanation === 'string' ? explanation.trim() : ''
+  return text && !/^LGS \d{4}\b.*Soru \d+$/.test(text) ? ({ explanation: text } as Question['solution']) : undefined
 }
 
 // Uygulama Question tipi → Supabase satırı
@@ -85,6 +92,11 @@ export class SupabaseQuestionRepository implements IQuestionRepository {
   }
 
   async count(filter: QuestionFilter): Promise<number> {
+    if (filter.topicId) {
+      // Konuda gerçekten çözülebilen sorular: karantinadakiler testte çıkmaz, sayılmaz
+      const { data } = await supabase.from('questions').select('id').eq('topic_id', filter.topicId)
+      return ((data ?? []) as Array<{ id: string }>).filter((r) => isQuestionApproved({ id: r.id, reviewStatus: 'approved' } as Question)).length
+    }
     let query = supabase.from('questions').select('*', { count: 'exact', head: true })
     if (filter.subjectCode) query = query.eq('subject_code', filter.subjectCode)
     if (filter.grade)       query = query.eq('grade', filter.grade)

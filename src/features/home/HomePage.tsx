@@ -14,6 +14,7 @@ import { selectSubjectAccuracy, selectLevelSummary } from '@engines/analytics/St
 import { getLevelForXP, getXPToNextLevel } from '@engines/gamification/levels'
 import { cn } from '@utils/cn'
 import { appConfig, XP_REWARDS } from '@core/config'
+import { CoachCard } from './CoachCard'
 import type { TaskItem, WeeklyTask } from '@core/types'
 import { supabase as _supabase } from '@storage/supabase/client'
 import { getSetting, setSetting } from '@storage/supabase'
@@ -21,7 +22,8 @@ import { gamificationService } from '@engines/gamification/GamificationService'
 import { awardSpecialBadge } from '@engines/gamification/BadgeEngine'
 import { useNotificationStore } from '@app/stores/notificationStore'
 import { MathText } from '@components/ui/MathText'
-import { loadQuestionPageMap, getQuestionImageUrl } from '@utils/lgsPageMap'
+import { loadQuestionPageMap, getQuestionImageUrl, getQuestionCrop, shownOptions } from '@utils/lgsPageMap'
+import { QuestionFigure } from '@components/ui/QuestionFigure'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sb = _supabase as any
@@ -826,7 +828,9 @@ function SurprizeCard() {
   }
 
   const ActiveDice = DICE_ICONS[diceFace] ?? Dice6
-  const surpriseImg = question ? getQuestionImageUrl(question.id, pageMap) : null
+  const crop = question ? getQuestionCrop(question.id) : null
+  const imageOnly = crop !== null && !crop.textOk
+  const surpriseImg = question && !crop ? getQuestionImageUrl(question.id, pageMap) : null
 
   return (
     <>
@@ -973,18 +977,21 @@ function SurprizeCard() {
                     </span>
                   </div>
 
+                  {crop && <QuestionFigure crop={crop} alt="Şans sorusu görseli" className="mb-3" />}
                   {surpriseImg && (
                     <div className="mb-3 rounded-2xl overflow-hidden border border-[var(--border-default)] bg-white">
                       <img src={surpriseImg} alt="Şans sorusu görseli" className="w-full max-h-56 object-contain" />
                     </div>
                   )}
 
-                  <p className="text-sm leading-relaxed mb-4 font-medium whitespace-pre-line" style={{ color: 'var(--text-primary)' }}>
-                    <MathText text={question.text} />
-                  </p>
+                  {!imageOnly && (
+                    <p className="text-sm leading-relaxed mb-4 font-medium whitespace-pre-line" style={{ color: 'var(--text-primary)' }}>
+                      <MathText text={question.text} />
+                    </p>
+                  )}
 
-                  <div className="space-y-2">
-                    {(question.options as Array<{ id: string; label: string; text: string }>).map((opt) => {
+                  <div className={imageOnly ? 'grid grid-cols-2 gap-2' : 'space-y-2'}>
+                    {shownOptions(question.options as Array<{ id: string; label: string; text: string }>, crop).map((opt) => {
                       const isSel = selected === opt.id
                       const isRight = opt.id === question.correctAnswer
                       const showResult = phase === 'answered'
@@ -1472,7 +1479,9 @@ function TodayFocusCard() {
     ? `Hedef: ${nextTask.progress}/${nextTask.target} · +${nextTask.xpReward} XP`
     : `${levelTitle} · Şimdi tam bir LGS denemesi veya konu tekrarı zamanı.`
   const ctaRoute = nextTask
-    ? nextTask.type === 'topic_review'
+    ? nextTask.topicId
+      ? `/quiz/topic?topicId=${nextTask.topicId}`
+      : nextTask.type === 'topic_review'
       ? '/subjects'
       : '/quiz/adaptive'
     : '/lgs-arena'
@@ -1531,7 +1540,7 @@ export default function HomePage() {
         <GreetingHero examDate={is8th ? appConfig.defaultLgsExamDate : undefined} />
       </motion.div>
 
-      <TodayFocusCard />
+      <CoachCard fallback={<TodayFocusCard />} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-6">

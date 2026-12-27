@@ -59,10 +59,10 @@ npm run bundle:android
 
 ## 6. Eşitlik Kontrol Listesi (`routes.tsx`)
 Tüm web rotaları Capacitor Android WebView içinde aynı kod tabanından çalışır:
-- `/login`, `/auth/callback`, `/splash`, `/onboarding`, `/profile`
-- `/home`, `/subjects`, `/curriculum`, `/curriculum/:subjectCode`, `/boss/:topicId`, `/topic/:topicId`
+- `/login`, `/sifre-yenile` (şifre kurtarma: bağlantı tarayıcıda açılır, kod uygulamaya yazılır), `/auth/callback`, `/splash`, `/onboarding`, `/profile`
+- `/home`, `/karne` (haftalık karne), `/subjects`, `/curriculum`, `/curriculum/:subjectCode`, `/boss/:topicId`, `/topic/:topicId`
 - `/quiz/:mode`, `/quiz/result/:sessionId`, `/exam`, `/exam/result/:attemptId`, `/lgs-arena`, `/exam-archive`
 - `/mistakes`, `/favorites`, `/missions`, `/game-map`, `/achievements`, `/avatar`, `/analytics`
 - `/profile/:studentId`, `/parent`, `/settings`, `/offline`, `/about`, `/support`, `/privacy`
 - `/license` (Android'de abonelik durum ekranı), `/subscribe` (Android Google Play Paywall)
-- `/okulum` (öğrencinin okulu), `/okul` (yönetici/öğretmen paneli; uygulamada giriş ekranındaki bağlantıdan açılır)
+- `/okulum` (öğrencinin okulu), `/okulum/test/:testId` (okul testi), `/okulum/sinav/:examId` (canlı sınav; sürerken geri tuşu iki kez basılınca çıkar), `/okul` (yönetici/öğretmen paneli; uygulamada giriş ekranındaki bağlantıdan açılır)

@@ -120,3 +120,42 @@ export async function saveTextFile(opts: { fileName: string; data: string; mimeT
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** Android dosya adı en fazla 255 bayt olabilir; Türkçe harfler 2 bayt tutar. Uzantı korunur. */
+function cacheFileName(name: string): string {
+  const safe = name.replace(/[\\/:*?"<>|]/g, '-')
+  const dot = safe.lastIndexOf('.')
+  return dot > 0 ? safe.slice(0, dot).slice(0, 100) + safe.slice(dot).slice(0, 10) : safe.slice(0, 100)
+}
+
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve((reader.result as string).split(',')[1] ?? '')
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** Adresteki dosyayı (PDF, görsel vb.) web'de indirir; Android'de önbelleğe alıp paylaşım penceresinde açar. */
+export async function downloadFile(opts: { url: string; fileName: string }): Promise<void> {
+  if (isNativeAndroid()) {
+    let uri: string
+    try {
+      const response = await fetch(opts.url)
+      if (!response.ok) throw new Error(String(response.status))
+      const data = await toBase64(await response.blob())
+      // Kodlama verilmezse veri base64 sayılır ve dosya bayt bayt aynı yazılır
+      uri = (await Filesystem.writeFile({ path: cacheFileName(opts.fileName), data, directory: Directory.Cache })).uri
+    } catch {
+      throw new Error('Dosya indirilemedi. Bağlantınızı kontrol edip tekrar deneyin.')
+    }
+    // Kullanıcı paylaşımdan vazgeçince eklenti hata fırlatır
+    await Share.share({ title: opts.fileName, url: uri, dialogTitle: opts.fileName }).catch(() => {})
+    return
+  }
+  const a = document.createElement('a')
+  a.href = opts.url
+  a.download = opts.fileName
+  a.click()
+}

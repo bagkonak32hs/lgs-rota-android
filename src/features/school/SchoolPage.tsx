@@ -6,7 +6,9 @@ import { Button } from '@components/ui/Button'
 import { useAppStore } from '@app/stores/appStore'
 import { useStudentStore } from '@app/stores/studentStore'
 import { supabase } from '@storage/supabase/client'
+import { SetPasswordForm } from '@features/auth/SetPasswordForm'
 import { schoolApi } from './schoolApi'
+import { staffApi } from './staffApi'
 import { SchoolAuthGate } from './SchoolAuthGate'
 import { SchoolPanel } from './SchoolPanel'
 import { formatDate } from './schoolUtils'
@@ -38,12 +40,27 @@ export default function SchoolPage() {
                 </div>
                 <Button variant="ghost" size="sm" leftIcon={<LogOut size={15} />} onClick={() => void logout()}>Çıkış</Button>
               </header>
-              <MySchools key={user.id} userId={user.id} />
+              <PasswordGate key={user.id} userId={user.id}><MySchools userId={user.id} /></PasswordGate>
             </>
           )}
         </SchoolAuthGate>
       </div>
     </div>
+  )
+}
+
+/** Geçici şifreyle giren personelden önce kendi şifresini belirlemesini ister. */
+function PasswordGate({ userId, children }: { userId: string; children: React.ReactNode }) {
+  // Denetlenemezse (ör. bağlantı hatası) panel kapatılmaz
+  const { data: mustChange, reload } = useAsync(() => staffApi.mustChangePassword().catch(() => false), userId)
+  if (mustChange === undefined) return <p className="text-sm text-(--text-muted)">Yükleniyor…</p>
+  if (!mustChange) return <>{children}</>
+  return (
+    <Card className="max-w-md mx-auto">
+      <h2 className="mb-1 text-lg font-black text-(--text-primary)">Kendi şifrenizi belirleyin</h2>
+      <p className="mb-4 text-sm text-(--text-muted)">Geçici şifreyle girdiniz. Devam etmek için yalnızca sizin bildiğiniz yeni bir şifre seçin.</p>
+      <SetPasswordForm onDone={reload} />
+    </Card>
   )
 }
 

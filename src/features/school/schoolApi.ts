@@ -228,7 +228,7 @@ export function toSchoolError(error: DbError): Error {
   return new Error('İşlem tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.')
 }
 
-async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+export async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb.rpc(name, args)
   if (error) throw toSchoolError(error)
   return data as T

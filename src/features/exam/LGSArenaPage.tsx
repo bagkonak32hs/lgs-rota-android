@@ -34,11 +34,15 @@ import { useStudentStore } from '@app/stores/studentStore'
 import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
 import { supabase } from '@storage/supabase/client'
 import { scoreExam } from '@engines/exam/ScoringService'
+import { recordExamAnswers } from '@engines/question/MasteryService'
+import { reviewTest } from '@engines/coach/supervisor'
 import { gamificationService } from '@engines/gamification/GamificationService'
 import type { Question, ExamAttempt, ExamDefinition, ExamAnswer, SubjectCode } from '@core/types'
 import { FullscreenLoader } from '@components/ui/FullscreenLoader'
 import { LicenseGate } from '@components/ui/LicenseGate'
 import { MathText } from '@components/ui/MathText'
+import { QuestionFigure } from '@components/ui/QuestionFigure'
+import { getQuestionCrop, shownOptions } from '@utils/lgsPageMap'
 import { cn } from '@utils/cn'
 import { XP_REWARDS } from '@core/config'
 import { LGS_RULES } from '@core/config/examRules'
@@ -108,6 +112,12 @@ function getPageImageUrl(questionId: string, pageMap: Record<string, string>): s
   const url = pageMap[key] ?? null
   if (url && /-page-1\.jpg$/i.test(url)) return null
   return url
+}
+
+async function topicNames(ids: string[]): Promise<Record<string, string>> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (supabase as any).from('topics').select('id, name').in('id', [...new Set(ids)])
+  return Object.fromEntries(((data ?? []) as Array<{ id: string; name: string }>).map((t) => [t.id, t.name]))
 }
 
 export default function LGSArenaPage() {
@@ -216,13 +226,32 @@ export default function LGSArenaPage() {
       return
     }
     timerRef.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) { handleSessionEnd(); return 0 }
-        return t - 1
-      })
+      setTimeLeft((t) => Math.max(0, t - 1))
     }, 1000)
     return () => { if (timerRef.current) clearInterval(timerRef.current) }
   }, [stage, sessionIdx])
+
+  // Süre bitince oturum, son cevaplarla kapanır (sayaç eski cevap listesini tutardı)
+  useEffect(() => {
+    if (stage === 'exam' && timeLeft === 0) handleSessionEnd()
+  }, [stage, timeLeft])
+
+  // Her soruda geçen süre; aynı soruya dönülürse eklenir
+  const questionSeconds = useRef(new Map<string, number>())
+  const lateAnswers = useRef(new Set<string>())
+  const opened = useRef<{ id: string; at: number } | null>(null)
+  function closeQuestion() {
+    if (!opened.current) return
+    const { id, at } = opened.current
+    questionSeconds.current.set(id, (questionSeconds.current.get(id) ?? 0) + (Date.now() - at) / 1000)
+    opened.current = null
+  }
+  const openId = stage === 'exam' ? questions[sessionIdx]?.[currentIdx]?.id : undefined
+  useEffect(() => {
+    if (!openId) return
+    opened.current = { id: openId, at: Date.now() }
+    return closeQuestion
+  }, [openId])
 
   async function loadQuestions() {
     if (!profile) return
@@ -390,6 +419,8 @@ export default function LGSArenaPage() {
 
   const currentSessionQs = questions[sessionIdx] ?? []
   const currentQuestion = currentSessionQs[currentIdx]
+  const crop = currentQuestion ? getQuestionCrop(currentQuestion.id) : null
+  const imageOnly = crop !== null && !crop.textOk
 
   const getAnswer = useCallback(
     (questionId: string) => answers.find((a) => a.questionId === questionId),
@@ -409,6 +440,8 @@ export default function LGSArenaPage() {
   }, [stage])
 
   function selectOption(questionId: string, opt: string) {
+    if (timeLeft < 300) lateAnswers.current.add(questionId)
+    else lateAnswers.current.delete(questionId)
     setAnswers((prev) =>
       prev.map((a) => (a.questionId === questionId ? { ...a, selectedOption: opt, isSkipped: false } : a))
     )
@@ -443,6 +476,8 @@ export default function LGSArenaPage() {
     if (!profile || saving) return
     setSaving(true)
     setStage('done')
+    closeQuestion()
+    const timedAnswers = answers.map((a) => ({ ...a, timeSpentSeconds: Math.round(questionSeconds.current.get(a.questionId) ?? 0) }))
     const attemptId = crypto.randomUUID()
     const effectiveExamId = activeStudentRoom
       ? activeStudentRoom.id
@@ -456,7 +491,7 @@ export default function LGSArenaPage() {
       state: 'completed',
       startedAt: Date.now() - LGS_DEFINITION.timeLimitSeconds * 1000,
       completedAt: Date.now(),
-      answers,
+      answers: timedAnswers,
       currentQuestionIndex: 0,
       currentSessionIndex: Math.max(0, questions.length - 1),
       timeRemainingSeconds: 0,
@@ -514,8 +549,18 @@ export default function LGSArenaPage() {
       })
     }
     const xp = XP_REWARDS.exam_complete + Math.round(result.netScore * 2)
-    await gamificationService.awardXP(profile.id, xp, 'exam_complete', 'LGS Arena tamamlandı')
-    navigate(`/exam/result/${attemptId}`, { replace: true })
+    const byId = new Map(allQs.map((q) => [q.id, q]))
+    const examAnswers = timedAnswers.flatMap((a) => {
+      const question = byId.get(a.questionId)
+      if (!question || !a.selectedOption || a.isSkipped) return []
+      const key = Array.isArray(question.correctAnswer) ? question.correctAnswer[0] : question.correctAnswer
+      return [{ question, isCorrect: a.selectedOption === key, timeSpentSeconds: a.timeSpentSeconds, late: lateAnswers.current.has(a.questionId) }]
+    })
+    const [, items] = await Promise.all([
+      gamificationService.awardXP(profile.id, xp, 'exam_complete', 'LGS Arena tamamlandı'),
+      recordExamAnswers(profile.id, examAnswers).catch(() => []), // sonuç ekranını engellemesin
+    ])
+    navigate(`/exam/result/${attemptId}`, { replace: true, state: { review: reviewTest(items, await topicNames(items.flatMap((i) => (i.topicId ? [i.topicId] : [])))) } })
   }
 
   if (!profile || loading) return <FullscreenLoader message="Sınav hazırlanıyor..." />
@@ -1251,6 +1296,7 @@ export default function LGSArenaPage() {
 
           {/* PDF page image (real LGS questions) */}
           {(() => {
+            if (crop) return <QuestionFigure key={crop.url} crop={crop} alt={`Soru ${currentIdx + 1} görseli`} className="mb-4" />
             const imgUrl = getPageImageUrl(currentQuestion.id, pageMap)
             if (!imgUrl) return null
             return (
@@ -1283,13 +1329,15 @@ export default function LGSArenaPage() {
           })()}
 
           {/* Question text */}
-          <p className="text-[var(--text-primary)] text-[15px] font-medium leading-relaxed mb-4 whitespace-pre-line">
-            <MathText text={currentQuestion.content.text} />
-          </p>
+          {!imageOnly && (
+            <p className="text-[var(--text-primary)] text-[15px] font-medium leading-relaxed mb-4 whitespace-pre-line">
+              <MathText text={currentQuestion.content.text} />
+            </p>
+          )}
 
           {/* Options */}
-          <div className="space-y-2">
-            {currentQuestion.options?.map((opt) => {
+          <div className={imageOnly ? 'grid grid-cols-2 gap-2' : 'space-y-2'}>
+            {shownOptions(currentQuestion.options ?? [], crop).map((opt) => {
               const isSelected = currentAnswer?.selectedOption === opt.id
               return (
                 <button

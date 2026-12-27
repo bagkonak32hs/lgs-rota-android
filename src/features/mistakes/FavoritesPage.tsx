@@ -153,7 +153,7 @@ export default function FavoritesPage() {
               index={i}
               onRemove={() => handleRemove(item.fav.id)}
               onPractice={() =>
-                item.question && navigate(`/quiz/topic?topicId=${item.question.topicId}`)
+                item.question && navigate(item.question.topicId ? `/quiz/topic?topicId=${item.question.topicId}` : `/quiz/favorites?questionIds=${item.question.id}`)
               }
             />
           ))}

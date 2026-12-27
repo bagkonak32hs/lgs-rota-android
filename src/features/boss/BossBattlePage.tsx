@@ -6,13 +6,13 @@ import { useStudentStore } from '@app/stores/studentStore'
 import { gamificationService } from '@engines/gamification/GamificationService'
 import { awardSpecialBadge } from '@engines/gamification/BadgeEngine'
 import { useNotificationStore } from '@app/stores/notificationStore'
-import { supabase as _supabase } from '@storage/supabase/client'
 import { XP_REWARDS } from '@core/config'
 import type { Question } from '@core/types'
 import { FullscreenLoader } from '@components/ui/FullscreenLoader'
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const sb = _supabase as any
+import { QuestionFigure } from '@components/ui/QuestionFigure'
+import { getQuestionCrop, shownOptions } from '@utils/lgsPageMap'
+import { copyToClipboard } from '@platform/index'
+import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
 
 type Phase = 'intro' | 'battle' | 'victory' | 'defeat'
 
@@ -48,27 +48,12 @@ export default function BossBattlePage() {
     if (!topicId) return
     setLoading(true)
     try {
-      const { data } = await sb
-        .from('questions')
-        .select('*')
-        .eq('topic_id', topicId)
-        .in('difficulty', ['hard', 'very_hard'])
-        .limit(10)
-
-      if (!data || data.length === 0) {
-        // Fallback: any question from this topic
-        const { data: fallback } = await sb
-          .from('questions')
-          .select('*')
-          .eq('topic_id', topicId)
-          .limit(10)
-        if (!fallback || fallback.length === 0) { navigate(-1); return }
-        const raw = fallback[Math.floor(Math.random() * fallback.length)]
-        setQuestion(mapQuestion(raw))
-      } else {
-        const raw = data[Math.floor(Math.random() * data.length)]
-        setQuestion(mapQuestion(raw))
-      }
+      // Karantinadaki (metni bozuk) sorular burada elenir
+      const all = await questionRepository.getByTopic(topicId, 1000)
+      const hard = all.filter((q) => q.difficulty === 'hard' || q.difficulty === 'very_hard')
+      const pool = (hard.length ? hard : all).slice(0, 10)
+      if (!pool.length) { navigate(-1); return }
+      setQuestion(pool[Math.floor(Math.random() * pool.length)])
     } catch {
       navigate(-1)
       return
@@ -77,31 +62,6 @@ export default function BossBattlePage() {
 
     // Show intro for 2.5s then transition to battle
     setTimeout(() => setPhase('battle'), 2500)
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function mapQuestion(raw: any): Question {
-    return {
-      id: raw.id,
-      topicId: raw.topic_id,
-      subjectCode: raw.subject_code,
-      grade: raw.grade,
-      type: raw.type ?? 'multiple_choice',
-      content: { text: raw.content_text ?? '' },
-      options: raw.options ?? [],
-      correctAnswer: raw.correct_answer,
-      difficulty: raw.difficulty,
-      skills: [],
-      tags: [],
-      points: raw.difficulty === 'hard' ? 20 : 35,
-      estimatedSeconds: 60,
-      solution: raw.explanation ? { explanation: raw.explanation, whyCorrect: '', hints: [] } : undefined,
-      metadata: {},
-      reviewStatus: 'approved',
-      version: 1,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    } as Question
   }
 
   const handleAnswer = useCallback(async (optionId: string) => {
@@ -281,7 +241,7 @@ export default function BossBattlePage() {
                 </code>
                 <button
                   onClick={() => {
-                    navigator.clipboard?.writeText(`LGS-${topicId}`)
+                    void copyToClipboard(`LGS-${topicId}`)
                     setInviteCopied(true)
                     setTimeout(() => setInviteCopied(false), 2000)
                   }}
@@ -370,7 +330,9 @@ export default function BossBattlePage() {
 
   // Battle phase
   if (!question) return null
-  const opts = (question.options ?? []) as Array<{ id: string; label: string; text: string }>
+  const figure = getQuestionCrop(question.id)
+  const imageOnly = figure !== null && !figure.textOk
+  const opts = shownOptions((question.options ?? []) as Array<{ id: string; label: string; text: string }>, figure)
   const correctId = Array.isArray(question.correctAnswer) ? question.correctAnswer[0] : question.correctAnswer
 
   return (
@@ -445,9 +407,12 @@ export default function BossBattlePage() {
               backdropFilter: 'blur(8px)',
             }}
           >
-            <p className="text-sm font-medium leading-relaxed text-white">
-              {question.content.text}
-            </p>
+            {!imageOnly && (
+              <p className="text-sm font-medium leading-relaxed text-white">
+                {question.content.text}
+              </p>
+            )}
+            {figure && <QuestionFigure crop={figure} alt="Soru görseli" className={imageOnly ? undefined : 'mt-3'} />}
           </div>
 
           {/* Options */}

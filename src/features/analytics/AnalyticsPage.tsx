@@ -6,7 +6,7 @@ import {
   PolarGrid, PolarAngleAxis, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer,
 } from 'recharts'
-import { TrendingUp, Clock, Target, Zap, Flame } from 'lucide-react'
+import { TrendingUp, Clock, Target, Zap, Flame, ClipboardList, ChevronRight } from 'lucide-react'
 import { Card } from '@components/ui/Card'
 import { useStudentStore } from '@app/stores/studentStore'
 import { supabase as _supabase } from '@storage/supabase/client'
@@ -112,6 +112,15 @@ export default function AnalyticsPage() {
         </h1>
         <p className="text-(--text-muted) text-sm mt-1">Gelişimini takip et</p>
       </motion.div>
+
+      <button onClick={() => navigate('/karne')} className="mt-5 w-full flex items-center gap-3 p-4 rounded-2xl text-left border border-(--border-default) bg-(--bg-surface) hover:border-[var(--color-primary-400)] transition-colors">
+        <ClipboardList size={20} className="shrink-0 text-[var(--color-primary-500)]" />
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-black text-(--text-primary)">Haftalık karnen</span>
+          <span className="block text-xs text-(--text-muted)">Neyin ilerlediğini ve sıradaki hedefini gör</span>
+        </span>
+        <ChevronRight size={16} className="text-(--text-muted)" />
+      </button>
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">

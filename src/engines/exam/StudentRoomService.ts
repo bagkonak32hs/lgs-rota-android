@@ -132,7 +132,7 @@ function mulberry32(seed: number): () => number {
   }
 }
 
-function seededShuffle<T>(items: T[], seedStr: string): T[] {
+export function seededShuffle<T>(items: T[], seedStr: string): T[] {
   const arr = [...items]
   const rand = mulberry32(fnv1aHash(seedStr))
   for (let i = arr.length - 1; i > 0; i--) {

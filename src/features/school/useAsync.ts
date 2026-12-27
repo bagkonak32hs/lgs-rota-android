@@ -22,6 +22,21 @@ export function useAsync<T>(load: () => Promise<T>, key: string) {
   return { data: current.data as T | undefined, error: current.error as string | undefined, reload }
 }
 
+/** Sekme görünürken belirli aralıkla çalışır; arka planda istek göndermez. */
+export function usePolling(fn: () => void, ms: number) {
+  const ref = useRef(fn)
+  useEffect(() => { ref.current = fn })
+  useEffect(() => {
+    const tick = () => { if (!document.hidden) ref.current() }
+    const timer = setInterval(tick, ms)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [ms])
+}
+
 /** Yazma işlemlerini çalıştırır; hata ve bekleme durumunu tutar. Başarılıysa true döner. */
 export function useAction() {
   const [busy, setBusy] = useState(false)

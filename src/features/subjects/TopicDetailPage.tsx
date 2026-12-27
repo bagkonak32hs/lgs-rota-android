@@ -84,7 +84,7 @@ export default function TopicDetailPage() {
         .order('started_at', { ascending: false })
         .limit(3),
       sb.from('mistake_records')
-        .select('mistake_type')
+        .select('type')
         .eq('student_id', profile.id)
         .eq('topic_id', topicId)
         .eq('is_solved', false),
@@ -98,7 +98,7 @@ export default function TopicDetailPage() {
     }))
     const countsByType: Record<string, number> = {}
     for (const m of ((misRes?.data ?? []) as Array<Record<string, string>>)) {
-      const t = m.mistake_type ?? 'knowledge_gap'
+      const t = m.type ?? 'knowledge_gap'
       countsByType[t] = (countsByType[t] ?? 0) + 1
     }
 

@@ -66,7 +66,7 @@ export default defineConfig(({ mode }) => {
         },
       ],
       navigateFallback: '/index.html',
-      navigateFallbackDenylist: [/^\/api\//, /^\/assets\//, /^\/lgs-pages\//],
+      navigateFallbackDenylist: [/^\/api\//, /^\/assets\//, /^\/lgs-pages\//, /^\/lgs-questions\//, /^\/bank-questions\//],
     },
     devOptions: { enabled: false },
   })],

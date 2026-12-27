@@ -12,6 +12,9 @@ function parseAvatar(raw: unknown): unknown {
   return raw
 }
 
+/** Öğrencinin plan tercihleri; students.settings.prefs içinde saklanır */
+type ProfilePrefs = Partial<Pick<StudentProfile, 'targetSchool' | 'dailyGoalMinutes'>>
+
 function rowToProfile(row: Record<string, unknown>): StudentProfile {
   return {
     id: row.id as string,
@@ -26,6 +29,7 @@ function rowToProfile(row: Record<string, unknown>): StudentProfile {
       ? new Date(row.last_active_at as string).getTime()
       : Date.now(),
     settings: ((row.settings as Record<string, unknown>) ?? {}),
+    ...((row.settings as { prefs?: ProfilePrefs } | null)?.prefs ?? {}),
     createdAt: row.created_at
       ? new Date(row.created_at as string).getTime()
       : Date.now(),
@@ -101,6 +105,18 @@ export class SupabaseStudentRepository implements IStudentRepository {
     if (pa.level !== undefined)       row.level         = pa.level
     if (pa.streak !== undefined)      row.streak        = pa.streak
     if (pa.settings !== undefined)    row.settings      = pa.settings
+    if ('targetSchool' in patch || patch.dailyGoalMinutes !== undefined) {
+      const { data } = await supabase.from('students').select('settings').eq('id', id).single()
+      const settings = (row.settings ?? data?.settings ?? {}) as Record<string, unknown>
+      row.settings = {
+        ...settings,
+        prefs: {
+          ...(settings.prefs as ProfilePrefs | undefined),
+          ...('targetSchool' in patch && { targetSchool: patch.targetSchool }),
+          ...(patch.dailyGoalMinutes !== undefined && { dailyGoalMinutes: patch.dailyGoalMinutes }),
+        },
+      }
+    }
     row.last_active_at = new Date().toISOString()
     await supabase.from('students').update(row).eq('id', id)
   }
@@ -174,7 +190,12 @@ export class SupabaseStudentRepository implements IStudentRepository {
   }
 
   async saveTopicMastery(mastery: TopicMastery): Promise<void> {
-    await supabase.from('topic_mastery').upsert({
+    await this.saveTopicMasteries([mastery])
+  }
+
+  async saveTopicMasteries(list: TopicMastery[]): Promise<void> {
+    if (!list.length) return
+    await supabase.from('topic_mastery').upsert(list.map((mastery) => ({
       id:                   mastery.id,
       student_id:           mastery.studentId,
       topic_id:             mastery.topicId,
@@ -187,7 +208,7 @@ export class SupabaseStudentRepository implements IStudentRepository {
       next_review_at:       new Date(mastery.nextReviewAt).toISOString(),
       review_interval_days: mastery.reviewIntervalDays,
       updated_at:           new Date(mastery.updatedAt).toISOString(),
-    }, { onConflict: 'student_id,topic_id' })
+    })), { onConflict: 'student_id,topic_id' })
   }
 
   // ── Streak ────────────────────────────────────────────────────────

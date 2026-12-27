@@ -1,6 +1,10 @@
 import type { SubjectCode, TopicMastery } from '@core/types'
 import { LGS_SUBJECTS, SUBJECTS } from '@core/constants/subjects'
 import { getSetting, setSetting } from '@storage/supabase'
+import { supabase as _supabase } from '@storage/supabase/client'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const sb = _supabase as any
 
 export interface StudyPlanDay {
   date: string // YYYY-MM-DD
@@ -133,4 +137,55 @@ export function redistributeMissedDays(plan: StudyPlanDay[], todayIso = new Date
     }
     return d
   })
+}
+
+/** Hedefi çözülen günleri tamamlanmış sayar. solved anahtarı: "YYYY-MM-DD|ders". */
+export function markSolvedDays(plan: StudyPlanDay[], solved: Map<string, number>): StudyPlanDay[] {
+  return plan.map((d) =>
+    !d.completed && d.targetQuestions > 0 && (solved.get(`${d.date}|${d.subjectCode}`) ?? 0) >= d.targetQuestions
+      ? { ...d, completed: true, missed: false }
+      : d
+  )
+}
+
+/** Planın günlerinde testlerde cevaplanan soruların gün ve derse göre sayısı. */
+async function countSolved(studentId: string, since: string): Promise<Map<string, number>> {
+  const { data } = await sb
+    .from('quiz_sessions')
+    .select('completed_at, answers')
+    .eq('student_id', studentId)
+    .gte('completed_at', `${since}T00:00:00Z`)
+  const answered: Array<{ date: string; id: string }> = []
+  for (const s of (data ?? []) as Array<{ completed_at: string | null; answers: Array<{ questionId: string; selectedOption: string | null }> | null }>) {
+    if (!s.completed_at || !Array.isArray(s.answers)) continue
+    const date = new Date(s.completed_at).toISOString().slice(0, 10)
+    for (const a of s.answers) if (a.selectedOption != null) answered.push({ date, id: a.questionId })
+  }
+  const ids = [...new Set(answered.map((a) => a.id))]
+  const chunks = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100))
+  const subjects = new Map<string, string>()
+  for (const { data: rows } of await Promise.all(chunks.map((c) => sb.from('questions').select('id, subject_code').in('id', c)))) {
+    for (const r of (rows ?? []) as Array<{ id: string; subject_code: string }>) subjects.set(r.id, r.subject_code)
+  }
+  const solved = new Map<string, number>()
+  for (const a of answered) {
+    const key = `${a.date}|${subjects.get(a.id)}`
+    solved.set(key, (solved.get(key) ?? 0) + 1)
+  }
+  return solved
+}
+
+/** Güncel planı döndürür: yoksa ya da 7 günü dolduysa zayıf derslere göre yenisini kurar, çözülen günleri işaretler. */
+export async function ensureWeeklyStudyPlan(studentId: string, dailyGoalMinutes: number, masteries: TopicMastery[]): Promise<StudyPlanDay[]> {
+  const today = new Date().toISOString().slice(0, 10)
+  let plan = await fetchStudyPlan(studentId)
+  if (!plan.length || plan[plan.length - 1].date < today) plan = generateWeeklyStudyPlan(studentId, dailyGoalMinutes, masteries)
+  try {
+    const marked = markSolvedDays(plan, await countSolved(studentId, plan[0].date))
+    if (marked.some((d, i) => d !== plan[i])) {
+      saveStudyPlan(studentId, marked)
+      return marked
+    }
+  } catch { /* işaretlenemezse plan olduğu gibi gösterilir */ }
+  return plan
 }

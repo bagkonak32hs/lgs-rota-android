@@ -14,13 +14,21 @@ import type {
   WeeklyTask,
   TaskItem,
   SubjectCode,
+  TopicMastery,
+  Question,
 } from '@core/types'
 import { XP_REWARDS } from '@core/config'
+import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
+import { isQuestionApproved } from '@engines/question/QuestionQuality'
+import { rankWeakTopics } from '@engines/coach/topicPriority'
 import { useStudentStore } from '@app/stores/studentStore'
 import { useNotificationStore } from '@app/stores/notificationStore'
 
 // Stats and daily tasks are stored in students.settings JSONB for simplicity.
 // Normalized data (xp_log, student_stats) is also written for analytics.
+
+interface DailyTopic { topicId: string; name: string; subjectCode: SubjectCode }
+export interface DailyTopics { weak?: DailyTopic; due?: DailyTopic }
 
 export class GamificationService {
   async getOrCreateStats(studentId: string): Promise<StudentStats> {
@@ -207,7 +215,17 @@ export class GamificationService {
 
     if (existing?.date === today) return existing
 
-    const tasks = this.generateDailyTasks(grade)
+    const tasks = this.personalizeDailyTasks(
+      this.generateDailyTasks(grade),
+      await this.pickDailyTopics(studentId, grade).catch(() => ({}))
+    )
+    // Konular aranırken ayarlar değişmiş olabilir; üzerine yazmamak için yeniden okunur
+    const { data: latest } = await supabase
+      .from('students').select('settings').eq('id', studentId).single()
+    const current = ((latest?.settings ?? settings) as Record<string, unknown>)
+    const created = current.dailyTask as DailyTask | undefined
+    if (created?.date === today) return created
+
     const task: DailyTask = {
       id: crypto.randomUUID(),
       studentId,
@@ -216,9 +234,46 @@ export class GamificationService {
       xpReward: tasks.reduce((a, t) => a + t.xpReward, 0),
     }
     await supabase.from('students').update({
-      settings: { ...settings, dailyTask: task },
+      settings: { ...current, dailyTask: task },
     }).eq('id', studentId)
     return task
+  }
+
+  /** Bugünün zayıf konusu ve tekrarı gelen konusu; yalnızca sorusu olan konular. */
+  private async pickDailyTopics(studentId: string, grade: 7 | 8): Promise<DailyTopics> {
+    const all = (await studentRepository.getAllTopicMastery(studentId)).filter((m) => m.topicId.startsWith(`${grade}-`))
+    const weak = rankWeakTopics(all).slice(0, 10)
+    const due = all.filter((m) => m.nextReviewAt > 0 && m.nextReviewAt <= Date.now()).sort((a, b) => a.nextReviewAt - b.nextReviewAt).slice(0, 10)
+    const ids = [...new Set([...weak, ...due].map((m) => m.topicId))]
+    if (!ids.length) return {}
+    const [{ data: topics }, { data: questions }] = await Promise.all([
+      supabase.from('topics').select('id, name').in('id', ids),
+      supabase.from('questions').select('id, topic_id').in('topic_id', ids),
+    ])
+    const names = new Map(((topics ?? []) as Array<{ id: string; name: string }>).map((t) => [t.id, t.name]))
+    const ready = new Set(((questions ?? []) as Array<{ id: string; topic_id: string }>)
+      .filter((q) => isQuestionApproved({ id: q.id, reviewStatus: 'approved' } as Question)).map((q) => q.topic_id))
+    const pick = (list: TopicMastery[], except?: string): DailyTopic | undefined => {
+      const m = list.find((x) => x.topicId !== except && names.has(x.topicId) && ready.has(x.topicId))
+      return m && { topicId: m.topicId, name: names.get(m.topicId)!, subjectCode: m.subjectCode }
+    }
+    const weakTopic = pick(weak)
+    return { weak: weakTopic, due: pick(due, weakTopic?.topicId) }
+  }
+
+  /**
+   * Genel soru hedefi kalır; zayıf konu süre görevinin, tekrarı gelen konu genel tekrarın yerine geçer.
+   * Türleri 'topic_review' kalır: eski Android sürümü bu türü tanır ve görevler orada da tamamlanabilir.
+   */
+  personalizeDailyTasks(tasks: TaskItem[], topics: DailyTopics): TaskItem[] {
+    const forTopic = (task: TaskItem, topic: DailyTopic, title: string, description: string): TaskItem => ({
+      ...task, type: 'topic_review', title, description, target: 1, topicId: topic.topicId, subjectCode: topic.subjectCode,
+    })
+    return tasks.map((t) => {
+      if (t.type === 'study_minutes' && topics.weak) return forTopic(t, topics.weak, `Zayıf konun: ${topics.weak.name}`, 'Bu konudan bir test çöz')
+      if (t.type === 'topic_review' && topics.due) return forTopic(t, topics.due, `Tekrar zamanı: ${topics.due.name}`, 'Unutmadan bu konudan bir test çöz')
+      return t
+    })
   }
 
   private generateDailyTasks(grade: 7 | 8): TaskItem[] {
@@ -260,7 +315,9 @@ export class GamificationService {
   async updateDailyTaskProgress(
     studentId: string,
     taskType: string,
-    increment: number
+    increment: number,
+    /** Bu testte çalışılan konular; konuya bağlı görevler yalnızca bunlarla ilerler */
+    topicIds: string[] = []
   ): Promise<void> {
     const today = new Date().toISOString().split('T')[0]
     const { data } = await supabase
@@ -271,7 +328,7 @@ export class GamificationService {
 
     let allDone = true
     const updatedTasks = taskRecord.tasks.map((t) => {
-      if (t.type === taskType && !t.completed) {
+      if (t.type === taskType && !t.completed && (!t.topicId || topicIds.includes(t.topicId))) {
         const newProgress = Math.min(t.progress + increment, t.target)
         const completed = newProgress >= t.target
         if (!completed) allDone = false

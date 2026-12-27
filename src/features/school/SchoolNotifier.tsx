@@ -2,12 +2,18 @@ import { useEffect } from 'react'
 import { useNotificationStore } from '@app/stores/notificationStore'
 import { useStudentStore } from '@app/stores/studentStore'
 import { schoolApi } from './schoolApi'
+import { liveApi } from './liveApi'
+import { insightApi } from './insightApi'
+import { staffApi } from './staffApi'
 import { formatDate, formatDateTime } from './schoolUtils'
 
 const REFRESH_MS = 5 * 60_000
 
 async function sync(studentId: string, isCancelled: () => boolean): Promise<void> {
-  const home = await schoolApi.studentHome(studentId)
+  const [home, tests, analysis, live] = await Promise.all([
+    schoolApi.studentHome(studentId), staffApi.myTests(studentId).catch(() => []), insightApi.mine(studentId).catch(() => null),
+    liveApi.mine(studentId).catch(() => []),
+  ])
   if (isCancelled() || !home) return
   const key = `sk_school_seen_${studentId}`
   const seen = new Set<string>(JSON.parse(localStorage.getItem(key) ?? '[]') as string[])
@@ -17,6 +23,12 @@ async function sync(studentId: string, isCancelled: () => boolean): Promise<void
       .map((e) => ({ id: e.id, title: `Okul denemesi: ${e.title}`, body: `Başlangıç: ${formatDateTime(e.starts_at)}`, icon: '🏆' })),
     ...home.assignments.filter((a) => !a.done_at)
       .map((a) => ({ id: a.id, title: `Yeni ödev: ${a.title}`, body: `Son gün: ${formatDate(a.due_at)}`, icon: '📚' })),
+    ...tests.filter((t) => !t.submitted_at)
+      .map((t) => ({ id: t.id, title: `Yeni okul testi: ${t.title}`, body: `${t.question_count} soru · Son gün: ${formatDate(t.due_at)}`, icon: '📝' })),
+    ...(analysis?.tasks ?? []).filter((t) => t.answered < t.target)
+      .map((t) => ({ id: t.id, title: `Sana özel görev: ${t.topic_name}`, body: `${t.target} soru · Son gün: ${formatDate(t.due_at)}`, icon: '🎯' })),
+    ...live.filter((e) => e.status !== 'over' && !e.submitted)
+      .map((e) => ({ id: e.id, title: `Canlı sınav: ${e.title}`, body: `${e.question_count} soru · ${e.planned_at ? formatDateTime(e.planned_at) : 'Öğretmenin başlatacak'}`, icon: '🔴' })),
   ]
   for (const i of items) {
     const target = { link: `/okulum?id=${i.id}`, school: { ref: i.id, studentId } }

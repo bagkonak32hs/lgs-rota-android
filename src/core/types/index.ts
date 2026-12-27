@@ -540,6 +540,8 @@ export interface TaskItem {
   completed: boolean
   xpReward: number
   subjectCode?: SubjectCode
+  /** Doluysa görev yalnızca bu konudan çözülen testle ilerler */
+  topicId?: string
 }
 
 export type TaskType =

@@ -1,6 +1,7 @@
 import { supabase as _supabase } from '@storage/supabase/client'
 import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
 import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
+import { isQuestionApproved } from '@engines/question/QuestionQuality'
 import type { Question, SubjectCode, Difficulty, Grade } from '@core/types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,6 +26,88 @@ function prevDifficulty(current: Difficulty): Difficulty {
 function nextDifficulty(current: Difficulty): Difficulty {
   const idx = DIFFICULTY_ORDER.indexOf(current)
   return DIFFICULTY_ORDER[Math.min(idx + 1, DIFFICULTY_ORDER.length - 1)]
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const a = [...items]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+export function difficultyForScore(score: number): Difficulty {
+  if (score >= 80) return 'very_hard'
+  if (score >= 60) return 'hard'
+  if (score >= 30) return 'medium'
+  return 'easy'
+}
+
+export interface PoolItem { id: string; topicId?: string; difficulty: Difficulty }
+
+/**
+ * Yaklaşık %70 hedef zorlukta, %20 bir üst, %10 bir alt soru seçer; önce görülmemiş sorular.
+ * Havuzda yeterli soru yoksa hedefe en yakın zorluktan, en son görülmüş sorulardan tamamlar.
+ */
+export function mixByLevel<T extends PoolItem>(fresh: T[], seen: T[], target: Difficulty, count: number): T[] {
+  const distance = (q: T) => Math.abs(DIFFICULTY_ORDER.indexOf(q.difficulty) - DIFFICULTY_ORDER.indexOf(target))
+  const byDistance = (list: T[]) => shuffle(list).sort((a, b) => distance(a) - distance(b))
+  const up = nextDifficulty(target), down = prevDifficulty(target)
+  const upCount = up === target ? 0 : Math.round(count * 0.2)
+  const downCount = down === target ? 0 : Math.round(count * 0.1)
+  const picked = new Set<T>()
+  const take = (difficulty: Difficulty, n: number) =>
+    shuffle(fresh.filter((q) => q.difficulty === difficulty)).slice(0, n).forEach((q) => picked.add(q))
+  take(target, count - upCount - downCount)
+  take(up, upCount)
+  take(down, downCount)
+  for (const q of [...byDistance(fresh), ...byDistance(seen)]) {
+    if (picked.size >= count) break
+    picked.add(q)
+  }
+  return shuffle([...picked]).slice(0, count)
+}
+
+/**
+ * Soruların %60'ı en zayıf konulardan (konuların alt %40'ı), %20'si diğer çalışılmış konulardan,
+ * kalanı dersin genelinden gelir; böylece hiç çalışılmamış konular ve konusuz sorular da çıkar.
+ */
+export function pickBalanced<T extends PoolItem>(
+  pool: T[],
+  mastery: Array<{ topicId: string; score: number }>,
+  recentIds: Set<string>,
+  count: number,
+  target: Difficulty
+): T[] {
+  const rows = [...mastery].sort((a, b) => a.score - b.score)
+  const cutoff = Math.ceil(rows.length * 0.4)
+  const picked = new Set<T>()
+  // Her konudan sırayla birer pay alır; konunun sorusu biterse kalan yer sıradaki konulara geçer. Doldurulamayan sayıyı döndürür.
+  const fill = (topics: typeof rows, slots: number): number => {
+    let left = slots
+    while (left > 0) {
+      const available = topics
+        .map((t) => ({ ...t, fresh: pool.filter((q) => q.topicId === t.topicId && !recentIds.has(q.id) && !picked.has(q)) }))
+        .filter((t) => t.fresh.length > 0)
+        .slice(0, left)
+      if (!available.length) break
+      const share = Math.floor(left / available.length)
+      for (const t of available) {
+        const chosen = mixByLevel(t.fresh, [], difficultyForScore(t.score), share)
+        chosen.forEach((q) => picked.add(q))
+        left -= chosen.length
+      }
+    }
+    return left
+  }
+  const missing = fill(rows.slice(0, cutoff), Math.round(count * 0.6))
+  fill(rows.slice(cutoff), missing)
+  fill(shuffle(rows.slice(cutoff)), Math.round(count * 0.2))
+  const rest = pool.filter((q) => !picked.has(q))
+  mixByLevel(rest.filter((q) => !recentIds.has(q.id)), rest.filter((q) => recentIds.has(q.id)), target, count - picked.size)
+    .forEach((q) => picked.add(q))
+  return shuffle([...picked])
 }
 
 export async function selectAdaptiveQuestions(
@@ -68,11 +151,10 @@ export async function selectAdaptiveQuestions(
     }
   }
 
-  // Subject-wide quiz: prioritize weak-mastery topics
-  if (subjectCode && !topicId) {
-    return selectSubjectWideWithWeakTopicPriority(
-      studentId, grade, subjectCode, count, excludeIds, targetDifficulty
-    )
+  // Ders ya da genel test: zayıf konulara öncelik ver
+  if (!topicId) {
+    const balanced = await selectBalanced(studentId, grade, subjectCode, count, excludeIds, targetDifficulty)
+    if (balanced.length) return balanced
   }
 
   return getQuestionsWithFallback(
@@ -81,97 +163,30 @@ export async function selectAdaptiveQuestions(
   )
 }
 
-async function selectSubjectWideWithWeakTopicPriority(
+/** En az 3 konu çalışılmamışsa boş döner; o zaman eski genel seçim geçerlidir. */
+async function selectBalanced(
   studentId: string,
   grade: Grade,
-  subjectCode: SubjectCode,
+  subjectCode: SubjectCode | undefined,
   count: number,
   excludeIds: string[],
-  fallbackDifficulty: Difficulty
+  subjectDifficulty: Difficulty
 ): Promise<Question[]> {
-  // Fetch topic mastery for this student + subject, weakest first
-  const { data: masteryRows } = await supabase
-    .from('topic_mastery')
-    .select('topic_id, score')
-    .eq('student_id', studentId)
-    .eq('subject_code', subjectCode)
-    .order('score', { ascending: true })
+  const mastery = (await studentRepository.getAllTopicMastery(studentId))
+    .filter((m) => m.topicId.startsWith(`${grade}-`) && (!subjectCode || m.subjectCode === subjectCode))
+  if (mastery.length < 3) return []
 
-  const rows = (masteryRows ?? []) as Array<{ topic_id: string; score: number }>
+  let query = supabase.from('questions').select('id, topic_id, difficulty').eq('grade', grade)
+  if (subjectCode) query = query.eq('subject_code', subjectCode)
+  const { data } = await query
+  const pool = ((data ?? []) as Array<{ id: string; topic_id: string | null; difficulty: Difficulty | null }>)
+    .filter((r) => isQuestionApproved({ id: r.id, reviewStatus: 'approved' } as Question))
+    .map((r) => ({ id: r.id, topicId: r.topic_id ?? undefined, difficulty: r.difficulty ?? 'medium' }))
 
-  // Fall back to regular if too few topics studied
-  if (rows.length < 3) {
-    return getQuestionsWithFallback(
-      { subjectCode, grade, difficulty: fallbackDifficulty, excludeIds },
-      count
-    )
-  }
-
-  // Bottom 40% of studied topics → 60% of slots
-  const weakCutoff = Math.ceil(rows.length * 0.4)
-  const weakTopics = rows.slice(0, weakCutoff)
-  const strongTopics = rows.slice(weakCutoff)
-
-  const weakSlots = Math.round(count * 0.6)
-  const strongSlots = count - weakSlots
-
-  const slotsPerWeak = Math.ceil(weakSlots / weakTopics.length)
-  const slotsPerStrong = strongTopics.length > 0
-    ? Math.ceil(strongSlots / strongTopics.length)
-    : 0
-
-  const allExclude = [...excludeIds]
-  const collected: Question[] = []
-
-  // Fetch from weak topics first
-  for (const { topic_id, score } of weakTopics) {
-    const diff: Difficulty = score < 30 ? 'easy' : score < 60 ? 'medium' : 'hard'
-    const qs = await questionRepository.getFiltered({
-      topicId: topic_id,
-      grade,
-      difficulty: diff,
-      excludeIds: allExclude,
-      onlyApproved: true,
-      limit: slotsPerWeak * 2,
-    })
-    const chosen = qs.slice(0, slotsPerWeak)
-    chosen.forEach((q) => allExclude.push(q.id))
-    collected.push(...chosen)
-  }
-
-  // Fetch from stronger topics
-  for (const { topic_id, score } of strongTopics) {
-    if (slotsPerStrong === 0) break
-    const diff: Difficulty = score < 60 ? 'medium' : 'hard'
-    const qs = await questionRepository.getFiltered({
-      topicId: topic_id,
-      grade,
-      difficulty: diff,
-      excludeIds: allExclude,
-      onlyApproved: true,
-      limit: slotsPerStrong * 2,
-    })
-    const chosen = qs.slice(0, slotsPerStrong)
-    chosen.forEach((q) => allExclude.push(q.id))
-    collected.push(...chosen)
-  }
-
-  // Top up if still short
-  if (collected.length < count) {
-    const extra = await getQuestionsWithFallback(
-      { subjectCode, grade, difficulty: fallbackDifficulty, excludeIds: allExclude },
-      count - collected.length
-    )
-    collected.push(...extra)
-  }
-
-  // Shuffle and return
-  for (let i = collected.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[collected[i], collected[j]] = [collected[j], collected[i]]
-  }
-
-  return collected.slice(0, count)
+  const average = mastery.reduce((sum, m) => sum + m.score, 0) / mastery.length
+  const target = subjectCode ? subjectDifficulty : difficultyForScore(average)
+  const chosen = pickBalanced(pool, mastery, new Set(excludeIds), count, target)
+  return shuffle(await questionRepository.getByIds(chosen.map((q) => q.id)))
 }
 
 async function getQuestionsWithFallback(
@@ -239,7 +254,10 @@ export async function selectTopicQuestions(
   topicId: string,
   count = 10
 ): Promise<Question[]> {
-  const questions = await questionRepository.getByTopic(topicId, count * 3)
+  const [questions, mastery] = await Promise.all([
+    questionRepository.getByTopic(topicId, 200),
+    studentRepository.getTopicMastery(studentId, topicId),
+  ])
 
   const { data: recentSessions } = await supabase
     .from('quiz_sessions')
@@ -255,12 +273,10 @@ export async function selectTopicQuestions(
 
   const unseen = questions.filter((q) => !recentIds.has(q.id))
   const seen   = questions.filter((q) => recentIds.has(q.id))
-  const pool   = [...unseen, ...seen]
-
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[pool[i], pool[j]] = [pool[j], pool[i]]
-  }
-
-  return pool.slice(0, count)
+  return mixByLevel(
+    unseen as unknown as Array<Question & PoolItem>,
+    seen as unknown as Array<Question & PoolItem>,
+    difficultyForScore(mastery?.score ?? 0),
+    count
+  )
 }

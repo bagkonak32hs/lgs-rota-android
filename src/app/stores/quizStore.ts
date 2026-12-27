@@ -7,6 +7,8 @@ interface QuizAnswer {
   selectedOption: string | null
   isCorrect: boolean | null
   timeSpentSeconds: number
+  /** timeSpentSeconds içinde, ekrandan uzakta geçen bölüm */
+  awaySeconds: number
   mistakeType: MistakeType | null
   hintLevel: number
   answeredAt: number | null
@@ -35,6 +37,7 @@ interface QuizState {
   nextQuestion: () => void
   previousQuestion: () => void
   useHint: (questionId: string) => void
+  addAway: (questionId: string, seconds: number) => void
   completeQuiz: () => void
   resetQuiz: () => void
 }
@@ -61,6 +64,7 @@ export const useQuizStore = create<QuizState>()(
           selectedOption: null,
           isCorrect: null,
           timeSpentSeconds: 0,
+          awaySeconds: 0,
           mistakeType: null,
           hintLevel: 0,
           answeredAt: null,
@@ -90,7 +94,7 @@ export const useQuizStore = create<QuizState>()(
 
         answer.selectedOption = option
         answer.isCorrect = option === correctAnswer
-        answer.timeSpentSeconds = elapsed
+        answer.timeSpentSeconds = answer.timeSpentSeconds + elapsed
         answer.answeredAt = Date.now()
         s.isAnswered = true
       }),
@@ -115,6 +119,9 @@ export const useQuizStore = create<QuizState>()(
     previousQuestion: () =>
       set((s) => {
         if (s.currentIndex > 0) {
+          // Cevaplanmamış sorudan geri dönülürse geçen süre kaybolmaz
+          const leaving = s.answers[s.currentIndex]
+          if (leaving?.selectedOption === null && s.questionStartTime) leaving.timeSpentSeconds += Math.floor((Date.now() - s.questionStartTime) / 1000)
           s.currentIndex--
           s.showSolution = false
           s.isAnswered = s.answers[s.currentIndex]?.selectedOption !== null
@@ -128,6 +135,12 @@ export const useQuizStore = create<QuizState>()(
         if (answer) {
           answer.hintLevel = Math.min(answer.hintLevel + 1, 2)
         }
+      }),
+
+    addAway: (questionId, seconds) =>
+      set((s) => {
+        const answer = s.answers.find((a) => a.questionId === questionId)
+        if (answer && answer.selectedOption === null) answer.awaySeconds += seconds
       }),
 
     completeQuiz: () =>

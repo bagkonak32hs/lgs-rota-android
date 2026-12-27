@@ -7,9 +7,11 @@ import { supabase } from '@storage/supabase/client'
 import { stopAmbientFocusSound } from '@utils/ambientFocusAudio'
 import { stopSpeaking } from '@engines/audio/FocusAudioService'
 import { isNativeAndroid } from './index'
+import { getBackGuard } from './backGuard'
 
 let initialized = false
 let lastBackPress = 0
+let lastGuardPress = 0
 
 export interface NativeLifecycleHandlers {
   onNavigate: (path: string) => void
@@ -61,10 +63,23 @@ export function initNativeLifecycle(handlers: NativeLifecycleHandlers): () => vo
 
   const backSub = App.addListener('backButton', () => {
     // 1. Close any open modal/dialog first
-    const openDialog = document.querySelector('[role="dialog"], [data-modal-open="true"]')
+    const openDialog = [...document.querySelectorAll('[role="dialog"], [data-modal-open="true"]')].at(-1)
     if (openDialog) {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      // Pencerenin kendisine gönderilir: tuşu kendi içinde dinleyen de window'da dinleyen de duyar
+      openDialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
       return
+    }
+
+    // 2. Süren sınav gibi sayfalardan yanlışlıkla çıkılmasın
+    const warning = getBackGuard()
+    if (warning) {
+      const pressed = Date.now()
+      if (pressed - lastGuardPress >= 2000) {
+        lastGuardPress = pressed
+        handlers.onShowToast?.(warning)
+        return
+      }
+      lastGuardPress = 0
     }
 
     const path = handlers.getCurrentPath()

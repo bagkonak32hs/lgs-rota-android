@@ -135,6 +135,8 @@ export default function PrivacyPolicyPage() {
           </p>
           <BulletList items={[
             'Okul yöneticisi ve sınıf öğretmeni; ad soyad, sınıf, son giriş, testler, denemeler, konu hakimiyeti, çalışma günleri, ödevler ve yanlış yapılan soruları görebilir.',
+            'Öğrenci veli onayıyla ayrıca açarsa; soru süreleri, çalışma günleri, ipucu kullanımı, konu ve deneme sonuçlarından otomatik çıkarılan çalışma analizi de paylaşılır. Analiz bir tahmindir, öğrenci aynısını Okulum sayfasında görür ve paylaşımı istediği an kapatabilir; kapatınca iletilmiş raporlardaki analiz de silinir.',
+            'Canlı sınavlarda öğretmen ve okul yöneticisi; öğrencinin sınava girişini, bağlantı durumunu, cevapladığı soru sayısını, sınav ekranından kaç kez çıktığını ve sonuçlarını görür.',
             'E-posta adresi, veli bilgileri ve hesap ayarları okulla paylaşılmaz.',
             'Öğrenci Okulum sayfasından okuldan ayrıldığında okulun bu verilere erişimi sona erer; daha önce hazırlanmış sınıf raporları okulda kalabilir.',
           ]} />

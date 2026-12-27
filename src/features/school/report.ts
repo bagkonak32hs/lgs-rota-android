@@ -1,4 +1,6 @@
-import type { AssignmentSummary, ClassReportRow, StudentDetailData, WeakTopic } from './schoolApi'
+import { ATTENTION_LABEL, analyse, commonFindings } from './insights'
+import type { ClassSummary, ReportSnapshot } from './insightApi'
+import type { StudentDetailData } from './schoolApi'
 import { isNativeAndroid, printOrShareHtml } from '@platform/index'
 import { downloadCsv, formatDate, num, percent, subjectName } from './schoolUtils'
 
@@ -6,14 +8,13 @@ import { downloadCsv, formatDate, num, percent, subjectName } from './schoolUtil
 export interface ReportTable { heading: string; rows: string[][] }
 export interface Report { title: string; subtitle: string; note?: string | null; tables: ReportTable[] }
 
-export function classReport(schoolName: string, className: string, date: string, data: {
-  students: ClassReportRow[]; weak_topics: WeakTopic[]; assignments: AssignmentSummary[]; note?: string | null
-}): Report {
+export function classReport(schoolName: string, className: string, date: string, data: ReportSnapshot & { note?: string | null }): Report {
   return {
     title: `${className} sınıf raporu`,
     subtitle: `${schoolName} · ${formatDate(date)}`,
     note: data.note,
     tables: [
+      ...richTables(data, date),
       {
         heading: 'Öğrenciler',
         rows: [
@@ -33,6 +34,50 @@ export function classReport(schoolName: string, className: string, date: string,
       },
     ],
   }
+}
+
+const answerRate = (s: ClassSummary) => successRate(s.correct, s.answered)
+
+/** Gelişmiş raporun ek tabloları; eski raporlarda boştur. */
+function richTables(d: ReportSnapshot, date: string): ReportTable[] {
+  const tables: ReportTable[] = []
+  const t = d.teacher
+  const written = t && ([['Olumlu gelişmeler', t.successes], ['Endişeler', t.concerns], ['Yönetimden beklenen', t.requests]] as const).filter(([, v]) => v)
+  if (written?.length) tables.push({ heading: t?.urgent ? 'Öğretmen değerlendirmesi (öncelikli)' : 'Öğretmen değerlendirmesi', rows: [['Başlık', 'Açıklama'], ...written.map(([k, v]) => [k, v!])] })
+  if (d.summary) {
+    const s = d.summary
+    const p = d.previous?.summary
+    const rows = [
+      ['Son 7 günde çalışan', `${num(s.active_7d)} / ${num(s.joined)}`, '—', p ? `${num(p.active_7d)} / ${num(p.joined)}` : '—'],
+      ['Çözülen soru (30 gün)', num(s.answered), num(s.answered_prev), p ? num(p.answered) : '—'],
+      ['Başarı (30 gün)', answerRate(s), successRate(s.correct_prev, s.answered_prev), p ? answerRate(p) : '—'],
+    ]
+    tables.push({ heading: 'Sınıf özeti', rows: [['Ölçüm', 'Bu rapor', 'Önceki 30 gün', d.previous ? `Önceki rapor (${formatDate(d.previous.created_at)})` : 'Önceki rapor'], ...rows] })
+  }
+  if (d.version) {
+    // Yorumlar raporun gönderildiği güne göre kurulur; sonradan açılınca değişmez
+    const students = analyse(d.students.filter((s) => s.joined), new Date(date))
+    const notes = new Map(d.students.map((s) => [s.record_id, s.teacher_note]))
+    const listed = students.filter((s) => s.attention === 'high' || s.attention === 'mid' || notes.get(s.record_id))
+    if (listed.length) {
+      tables.push({
+        heading: 'İlgilenilmesi gereken öğrenciler',
+        rows: [['Öğrenci', 'Durum', 'Olası sebep', 'Öğretmenin notu'], ...listed.map((s) => {
+          const top = s.list.find((x) => x.level !== 'good')
+          return [s.full_name, ATTENTION_LABEL[s.attention], top ? `${top.title}. ${top.cause}` : '—', notes.get(s.record_id) ?? '—']
+        })],
+      })
+    }
+    const common = commonFindings(students)
+    if (common.length) tables.push({ heading: 'Sınıfta ortak görülenler', rows: [['Durum', 'Öğrenci'], ...common.map((c) => [c.label, num(c.count)])] })
+  }
+  if (d.exams?.length) {
+    tables.push({
+      heading: 'Okul denemeleri (60 gün)',
+      rows: [['Deneme', 'Tarih', 'Katılan', 'Sınıf ort. net', 'Okul ort. net'], ...d.exams.map((e) => [e.title, formatDate(e.starts_at), `${e.done_count} / ${e.student_count}`, num(e.class_net), num(e.school_net)])],
+    })
+  }
+  return tables
 }
 
 export function studentReport(schoolName: string, className: string, d: StudentDetailData): Report {

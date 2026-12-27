@@ -7,8 +7,7 @@ import { gamificationService } from '@engines/gamification/GamificationService'
 import { getDueReviewTopics } from '@engines/question/MasteryService'
 import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
 import {
-  generateWeeklyStudyPlan,
-  fetchStudyPlan,
+  ensureWeeklyStudyPlan,
   saveStudyPlan,
   redistributeMissedDays,
   type StudyPlanDay,
@@ -54,12 +53,7 @@ export default function MissionsPage() {
       setTask(daily)
       setWeeklyTask(weekly)
       setDueTopics(due)
-      const existingPlan = await fetchStudyPlan(profile.id)
-      setStudyPlan(
-        existingPlan.length > 0
-          ? existingPlan
-          : generateWeeklyStudyPlan(profile.id, profile.dailyGoalMinutes, masteries)
-      )
+      setStudyPlan(await ensureWeeklyStudyPlan(profile.id, profile.dailyGoalMinutes, masteries))
       // Keep store in sync
       useStudentStore.getState().setStudentData({ todayTask: daily, weeklyTask: weekly })
       setLoading(false)
@@ -448,7 +442,7 @@ const TASK_ROUTES: Record<string, string> = {
 function TaskCard({ item, index }: { item: TaskItem; index: number }) {
   const navigate = useNavigate()
   const pct = item.target > 0 ? Math.min(100, Math.round((item.progress / item.target) * 100)) : 0
-  const route = TASK_ROUTES[item.type] ?? '/subjects'
+  const route = item.topicId ? `/quiz/topic?topicId=${item.topicId}` : TASK_ROUTES[item.type] ?? '/subjects'
   const iconColor = TASK_COLORS[item.type] ?? '#6366f1'
 
   return (

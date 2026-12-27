@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BarChart3, CalendarClock, ChevronRight, FileText, GraduationCap, Megaphone, Plus, Trophy, UserCheck, Users, UsersRound, type LucideIcon } from 'lucide-react'
+import { BarChart3, CalendarClock, ChevronRight, CircleUser, FileQuestion, FileText, GraduationCap, Lightbulb, Megaphone, MessageSquare, Plus, Radio, Trophy, UserCheck, Users, UsersRound, type LucideIcon } from 'lucide-react'
 import { Card } from '@components/ui/Card'
 import { Button } from '@components/ui/Button'
 import { cn } from '@utils/cn'
@@ -7,22 +7,35 @@ import { schoolApi, type SchoolSummary } from './schoolApi'
 import { formatDate } from './schoolUtils'
 import { AnnouncementsSection } from './AnnouncementsSection'
 import { ComparisonSection } from './ComparisonSection'
+import { MessagesSection } from './MessagesSection'
+import { ProfileSection } from './ProfileSection'
+import { QuestionsSection } from './QuestionsSection'
+import { staffApi } from './staffApi'
+import { InsightsSection } from './InsightsSection'
+import { LiveExamsSection } from './LiveExamsSection'
+import { SentReports } from './SentReports'
 import { ExamsSection } from './ExamsSection'
 import { ReportsInbox } from './ReportsInbox'
 import { ClassDetail } from './ClassDetail'
 import { StaffSection } from './StaffSection'
 import { CountPill, EmptyState, Field, Notice, StatTile, inputClass } from './ui'
-import { useAction, useAsync } from './useAsync'
+import { useAction, useAsync, usePolling } from './useAsync'
 
-type Section = 'classes' | 'exams' | 'announcements' | 'comparison' | 'reports' | 'staff'
+type Section = 'classes' | 'exams' | 'announcements' | 'comparison' | 'reports' | 'staff' | 'questions' | 'messages' | 'profile' | 'insights' | 'sent' | 'live'
 
-const SECTIONS: Array<{ id: Section; label: string; icon: LucideIcon; managerOnly?: boolean }> = [
+const SECTIONS: Array<{ id: Section; label: string; icon: LucideIcon; managerOnly?: boolean; staffOnly?: boolean; teacherOnly?: boolean }> = [
   { id: 'classes', label: 'Sınıflar', icon: GraduationCap },
+  { id: 'insights', label: 'Analiz', icon: Lightbulb },
   { id: 'exams', label: 'Denemeler', icon: Trophy },
+  { id: 'live', label: 'Canlı sınav', icon: Radio },
+  { id: 'questions', label: 'Sorular', icon: FileQuestion },
   { id: 'announcements', label: 'Duyurular', icon: Megaphone },
+  { id: 'messages', label: 'Mesajlar', icon: MessageSquare, staffOnly: true },
   { id: 'comparison', label: 'Karşılaştırma', icon: BarChart3, managerOnly: true },
   { id: 'reports', label: 'Raporlar', icon: FileText, managerOnly: true },
+  { id: 'sent', label: 'Raporlarım', icon: FileText, teacherOnly: true },
   { id: 'staff', label: 'Personel', icon: Users, managerOnly: true },
+  { id: 'profile', label: 'Profilim', icon: CircleUser, staffOnly: true },
 ]
 
 /** Tek bir okulun yönetimi; hem admin panelinde hem /okul sayfasında kullanılır. */
@@ -33,6 +46,11 @@ export function SchoolPanel({ school, onChanged }: { school: SchoolSummary; onCh
   const { data: classes, error, reload } = useAsync(() => schoolApi.classes(school.id), school.id)
   const reports = useAsync(async () => (canManage ? schoolApi.reports(school.id) : []), school.id)
   const unread = reports.data?.filter((r) => !r.read_at).length ?? 0
+  // Personel yazışmaları okula özeldir; platform yöneticisi göremez
+  const isStaff = school.my_role !== 'platform_admin'
+  const chat = useAsync(async () => (isStaff ? staffApi.chatPeers(school.id) : []), school.id)
+  usePolling(() => { if (isStaff) chat.reload() }, 30_000)
+  const unreadChat = chat.data?.reduce((sum, p) => sum + p.unread, 0) ?? 0
   const action = useAction()
   const [name, setName] = useState('')
   const [grade, setGrade] = useState(8)
@@ -64,13 +82,14 @@ export function SchoolPanel({ school, onChanged }: { school: SchoolSummary; onCh
       )}
 
       <nav aria-label="Okul bölümleri" className="grid grid-cols-3 gap-1.5 rounded-2xl border border-(--border-default) bg-(--bg-surface) p-1.5 sm:flex sm:flex-wrap">
-        {SECTIONS.filter((x) => canManage || !x.managerOnly).map(({ id, label, icon: Icon }) => (
+        {SECTIONS.filter((x) => (canManage || !x.managerOnly) && (isStaff || !x.staffOnly) && (!canManage || !x.teacherOnly)).map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" aria-pressed={section === id} onClick={() => { setSection(id); setClassId(null) }}
             className={cn('relative flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1.5 text-xs font-bold transition-colors sm:min-h-10 sm:flex-row sm:gap-2 sm:px-4 sm:text-sm',
               section === id ? 'bg-indigo-600 text-white' : 'text-(--text-secondary) hover:bg-(--bg-subtle)')}>
             <Icon size={17} aria-hidden className="shrink-0" />
             {label}
             {id === 'reports' && <span className="max-sm:absolute max-sm:right-1.5 max-sm:top-1.5 flex"><CountPill count={unread} label={`${unread} yeni rapor`} /></span>}
+            {id === 'messages' && <span className="max-sm:absolute max-sm:right-1.5 max-sm:top-1.5 flex"><CountPill count={unreadChat} label={`${unreadChat} okunmamış mesaj`} /></span>}
           </button>
         ))}
       </nav>
@@ -79,6 +98,18 @@ export function SchoolPanel({ school, onChanged }: { school: SchoolSummary; onCh
         <StaffSection school={school} />
       ) : section === 'exams' ? (
         <ExamsSection school={school} classes={classes ?? []} />
+      ) : section === 'live' ? (
+        <LiveExamsSection school={school} classes={classes ?? []} />
+      ) : section === 'insights' ? (
+        <InsightsSection school={school} classes={classes ?? []} />
+      ) : section === 'sent' ? (
+        <SentReports school={school} />
+      ) : section === 'questions' ? (
+        <QuestionsSection school={school} classes={classes ?? []} />
+      ) : section === 'messages' ? (
+        <MessagesSection school={school} peers={chat.data} error={chat.error} onChanged={chat.reload} />
+      ) : section === 'profile' ? (
+        <ProfileSection />
       ) : section === 'announcements' ? (
         <AnnouncementsSection school={school} classes={classes ?? []} />
       ) : section === 'comparison' ? (

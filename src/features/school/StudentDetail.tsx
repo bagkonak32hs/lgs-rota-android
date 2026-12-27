@@ -8,17 +8,19 @@ import { schoolApi, type StudentDetailData } from './schoolApi'
 import { formatDate, formatDateTime, num, percent, subjectName } from './schoolUtils'
 import { studentReport, successRate } from './report'
 import { ReportButtons } from './ReportButtons'
+import { StudentInsight } from './StudentInsight'
 import { DataTable, Heading, Notice, Tabs } from './ui'
 import { useAsync } from './useAsync'
 
-const TABS = [['summary', 'Özet'], ['topics', 'Konular'], ['exams', 'Denemeler'], ['quizzes', 'Testler'], ['mistakes', 'Yanlışlar']] as const
+const TABS = [['summary', 'Özet'], ['insight', 'Analiz'], ['topics', 'Konular'], ['exams', 'Denemeler'], ['quizzes', 'Testler'], ['mistakes', 'Yanlışlar']] as const
 type Tab = (typeof TABS)[number][0]
 
 /** Öğrencinin tüm akademik verisi. E-posta, veli iletişimi ve hesap ayarları sunucudan hiç gelmez. */
-export function StudentDetail({ recordId, schoolName, className, onBack }: {
+export function StudentDetail({ recordId, schoolName, className, canWrite, onBack }: {
   recordId: string
   schoolName: string
   className: string
+  canWrite: boolean
   onBack: () => void
 }) {
   const { data, error } = useAsync(() => schoolApi.studentDetail(recordId), recordId)
@@ -36,6 +38,7 @@ export function StudentDetail({ recordId, schoolName, className, onBack }: {
         <>
           <Tabs value={tab} items={TABS} onChange={setTab} />
           {tab === 'summary' && <Summary d={data} />}
+          {tab === 'insight' && <StudentInsight recordId={recordId} canWrite={canWrite} />}
           {tab === 'topics' && (
             <Card>
               <Heading>Konu hakimiyeti, zayıftan güçlüye</Heading>

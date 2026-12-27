@@ -7,6 +7,10 @@ import { useStudentStore } from '@app/stores/studentStore'
 import { unreadSchoolRefs, useNotificationStore } from '@app/stores/notificationStore'
 import { clearSchoolLicenseCache } from '@engines/license/schoolLicense'
 import { schoolApi, type StudentHome } from './schoolApi'
+import { AnalysisCard } from './AnalysisCard'
+import { LiveExamCard } from './LiveExamCard'
+import { insightApi } from './insightApi'
+import { staffApi } from './staffApi'
 import { formatDate, num } from './schoolUtils'
 import { StudentHomeSections } from './StudentHomeSections'
 import { ConfirmButton, Field, Hero, Notice, StatTile, inputClass } from './ui'
@@ -33,8 +37,11 @@ function useFreshItems(studentId: string, ready: boolean): ReadonlySet<string> {
 
 function Enrollment({ studentId }: { studentId: string }) {
   const { data, error, reload } = useAsync(async () => {
-    const [enrollment, home] = await Promise.all([schoolApi.myEnrollment(studentId), schoolApi.studentHome(studentId)])
-    return enrollment && { ...enrollment, home }
+    const [enrollment, home, tests, analysis] = await Promise.all([
+      schoolApi.myEnrollment(studentId), schoolApi.studentHome(studentId), staffApi.myTests(studentId).catch(() => []),
+      insightApi.mine(studentId).catch(() => null),
+    ])
+    return enrollment && { ...enrollment, home, tests, analysis }
   }, studentId)
   const action = useAction()
   const [code, setCode] = useState('')
@@ -76,8 +83,10 @@ function Enrollment({ studentId }: { studentId: string }) {
 
       {data?.home && (
         <>
+          <LiveExamCard studentId={studentId} targetId={targetId} />
           <Summary home={data.home} />
-          <StudentHomeSections studentId={studentId} home={data.home} fresh={fresh} targetId={targetId} />
+          <StudentHomeSections studentId={studentId} home={data.home} tests={data.tests} tasks={data.analysis?.tasks ?? []} fresh={fresh} targetId={targetId} />
+          {data.analysis && !data.home.needs_consent && <AnalysisCard studentId={studentId} analysis={data.analysis} onChanged={reload} />}
         </>
       )}
 

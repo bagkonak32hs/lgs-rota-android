@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Home, RotateCcw, TrendingUp, CheckCircle2, XCircle, Minus, Clock, Printer, CalendarPlus, Trophy } from 'lucide-react'
 import { Button } from '@components/ui/Button'
@@ -16,6 +16,9 @@ import { supabase } from '@storage/supabase/client'
 import type { ExamResult, ExamDefinition, SubjectResult } from '@core/types'
 import { FullscreenLoader } from '@components/ui/FullscreenLoader'
 import { cn } from '@utils/cn'
+import { isNativeAndroid } from '@platform/index'
+import { CoachReview } from '@features/quiz/CoachReview'
+import type { TestReview } from '@engines/coach/supervisor'
 
 const SUBJECT_LABELS: Record<string, string> = {
   turkce: 'Türkçe',
@@ -43,6 +46,7 @@ export default function ExamResultPage() {
   const { attemptId } = useParams<{ attemptId: string }>()
   const navigate = useNavigate()
   const profile = useStudentStore((s) => s.profile)
+  const review = (useLocation().state as { review?: TestReview | null } | null)?.review
   const [result, setResult] = useState<ExamResult | null>(null)
   const [definition, setDefinition] = useState<ExamDefinition | null>(null)
   const [loading, setLoading] = useState(true)
@@ -146,6 +150,26 @@ export default function ExamResultPage() {
     setLoading(false)
   }
 
+  async function printCard() {
+    if (!isNativeAndroid()) { window.print(); return }
+    if (!result) return
+    // WebView yazdıramaz; karne okul raporlarındaki gibi dosya olarak paylaşılır
+    const { printReport } = await import('@features/school/report')
+    const row = (label: string, r: { correct: number; wrong: number; empty: number }, net: number) => [label, String(r.correct), String(r.wrong), String(r.empty), net.toFixed(2)]
+    printReport({
+      title: definition?.title ?? 'Sınav Sonucu',
+      subtitle: `${profile?.name ?? ''} · Tahmini LGS puanı ${estimateLGSScore(result.subjectResults).estimatedScore.toFixed(1)}`,
+      tables: [{
+        heading: 'Ders bazlı sonuçlar',
+        rows: [
+          ['Ders', 'Doğru', 'Yanlış', 'Boş', 'Net'],
+          ...result.subjectResults.map((s) => row(SUBJECT_LABELS[s.subjectCode] ?? s.subjectCode, s, s.net)),
+          row('Toplam', result, result.netScore),
+        ],
+      }],
+    })
+  }
+
   if (loading) return <FullscreenLoader message="Sonuçlar hesaplanıyor..." />
   if (!result) return null
 
@@ -216,6 +240,8 @@ export default function ExamResultPage() {
             bgClass="bg-[var(--bg-subtle)]"
           />
         </motion.div>
+
+        {review && <CoachReview review={review} />}
 
         {/* Session + Subject breakdown */}
         {result.subjectResults.length > 0 && (
@@ -651,7 +677,7 @@ export default function ExamResultPage() {
             Ana Sayfa
           </Button>
           <Button variant="secondary" size="lg" fullWidth leftIcon={<Printer size={16} />}
-            onClick={() => window.print()}>
+            onClick={() => void printCard()}>
             Karne PDF
           </Button>
           <Button size="lg" fullWidth leftIcon={<RotateCcw size={16} />}

@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom'
-import { ClipboardList, Megaphone, Trophy, type LucideIcon } from 'lucide-react'
+import { ClipboardList, FileQuestion, Megaphone, Target, Trophy, type LucideIcon } from 'lucide-react'
 import { Card } from '@components/ui/Card'
 import { Button } from '@components/ui/Button'
 import { cn } from '@utils/cn'
 import { ROOM_FORMAT_META, type StudentRoom } from '@engines/exam/StudentRoomService'
 import { schoolApi, type StudentHome } from './schoolApi'
+import type { StudentTask } from './insightApi'
+import type { StudentTest } from './staffApi'
 import { formatDate, formatDateTime, num } from './schoolUtils'
 import { EmptyState, Notice, ProgressBar } from './ui'
 import { useAction } from './useAsync'
@@ -48,9 +50,11 @@ function Item({ id, isNew, isTarget, children }: { id: string; isNew: boolean; i
   )
 }
 
-export function StudentHomeSections({ studentId, home, fresh, targetId }: {
+export function StudentHomeSections({ studentId, home, tests, tasks, fresh, targetId }: {
   studentId: string
   home: StudentHome
+  tests: StudentTest[]
+  tasks: StudentTask[]
   fresh: ReadonlySet<string>
   targetId: string | null
 }) {
@@ -102,6 +106,48 @@ export function StudentHomeSections({ studentId, home, fresh, targetId }: {
               )
             })}
           </Section>
+
+          {tasks.length > 0 && (
+            <Section icon={Target} title="Sana özel görevler" empty={null}>
+              {tasks.map((t) => {
+                const isDone = t.answered >= t.target
+                return (
+                  <Item key={t.id} {...mark(t.id)}>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold break-words text-(--text-primary)">{t.topic_name}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--text-muted)">
+                          {isDone ? <Tag tone="done">Tamamladın</Tag> : new Date(t.due_at) < now ? <Tag tone="late">Süresi geçti</Tag> : <Tag tone="open">Son gün {formatDate(t.due_at)}</Tag>}
+                          <span>{num(t.answered)} / {num(t.target)} soru · {t.author_name}</span>
+                        </div>
+                        {!isDone && <ProgressBar className="mt-2.5" value={(100 * t.answered) / t.target} />}
+                      </div>
+                      {!isDone && <Button size="sm" className="max-sm:w-full" onClick={() => navigate(`/quiz/topic?topicId=${encodeURIComponent(t.topic_id)}`)}>{t.answered > 0 ? 'Devam et' : 'Başla'}</Button>}
+                    </div>
+                  </Item>
+                )
+              })}
+            </Section>
+          )}
+
+          {tests.length > 0 && (
+            <Section icon={FileQuestion} title="Öğretmenimin testleri" empty={null}>
+              {[...tests].sort((a, b) => Number(Boolean(a.submitted_at)) - Number(Boolean(b.submitted_at)) || a.due_at.localeCompare(b.due_at)).map((t) => (
+                <Item key={t.id} {...mark(t.id)}>
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-bold break-words text-(--text-primary)">{t.title}</p>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--text-muted)">
+                        {t.submitted_at ? <Tag tone="done">Gönderdin</Tag> : new Date(t.due_at) < now ? <Tag tone="late">Süresi geçti</Tag> : <Tag tone="open">Son gün {formatDate(t.due_at)}</Tag>}
+                        <span>{t.submitted_at ? `${num(t.correct)} doğru, ${num(t.wrong)} yanlış, ${num(t.empty)} boş` : `${num(t.question_count)} soru`}</span>
+                      </div>
+                    </div>
+                    <Button size="sm" variant={t.submitted_at ? 'secondary' : 'primary'} className="max-sm:w-full" onClick={() => navigate(`/okulum/test/${t.id}`)}>{t.submitted_at ? 'Sonucum' : 'Çöz'}</Button>
+                  </div>
+                </Item>
+              ))}
+            </Section>
+          )}
 
           <Section icon={Trophy} title="Okul denemeleri" empty={home.exams.length === 0 ? 'Planlanmış deneme yok.' : null}>
             {home.exams.map((e) => {

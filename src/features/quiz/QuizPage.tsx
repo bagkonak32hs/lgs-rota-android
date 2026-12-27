@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useRef, useState, useCallback } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -20,6 +20,7 @@ import {
   VolumeX,
   AlignJustify,
   Headphones,
+  Compass,
 } from 'lucide-react'
 import { Button } from '@components/ui/Button'
 import { MathToolsPanel } from '@components/ui/MathToolsPanel'
@@ -28,14 +29,17 @@ import { ReadingRulerOverlay } from '@components/ui/ReadingRulerOverlay'
 import { startAmbientFocusSound, stopAmbientFocusSound } from '@utils/ambientFocusAudio'
 import { speakTurkishText, stopSpeaking } from '@engines/audio/FocusAudioService'
 import { MathText } from '@components/ui/MathText'
-import { loadQuestionPageMap, getQuestionImageUrl } from '@utils/lgsPageMap'
+import { loadQuestionPageMap, getQuestionImageUrl, getQuestionCrop, shownOptions } from '@utils/lgsPageMap'
+import { QuestionFigure } from '@components/ui/QuestionFigure'
 import { submitQuestionReport, REPORT_REASON_LABELS, type QuestionReportReason } from '@engines/question/QuestionReportService'
 import { useStudentStore } from '@app/stores/studentStore'
 import { useQuizStore } from '@app/stores/quizStore'
 import { selectTopicQuestions, selectAdaptiveQuestions } from '@engines/question/AdaptiveSelector'
 import { gamificationService } from '@engines/gamification/GamificationService'
-import { updateTopicMastery, recordMistake } from '@engines/question/MasteryService'
-import { MISTAKE_CATEGORIES, inferMistakeType } from '@engines/question/MistakeClassifier'
+import { updateTopicMastery, recordMistake, recordCorrectReviews } from '@engines/question/MasteryService'
+import { MISTAKE_CATEGORIES } from '@engines/question/MistakeClassifier'
+import { diagnoseMistake, noticeAfterAnswer, noticeWhileSolving, reviewTest, rushLimit, type AnswerSignal, type Notice, type ReviewItem, type ShownNotice, type TopicStat } from '@engines/coach/supervisor'
+import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
 import { getSocraticHint, explainDifferently } from '@engines/ai/AICoachService'
 import type { Question, MistakeType } from '@core/types'
 import { checkAndAwardBadges, checkSubjectCompletionBadges } from '@engines/gamification/BadgeEngine'
@@ -64,7 +68,8 @@ export default function QuizPage() {
     revealSolution,
     nextQuestion,
     previousQuestion,
-    useHint,
+    useHint: countHint,
+    addAway,
     resetQuiz,
   } = useQuizStore()
 
@@ -92,6 +97,11 @@ export default function QuizPage() {
   const [questionTimer, setQuestionTimer] = useState(0)
   const [aiCoachText, setAiCoachText] = useState<string | null>(null)
   const [socraticStep, setSocraticStep] = useState<1 | 2 | 3>(1)
+  // Gözetmen: test başındaki konu geçmişi, daha önce yanlış yapılan sorular ve verilen uyarılar
+  const [background, setBackground] = useState<Background>({ topics: {}, wrongIds: [], topicNames: {} })
+  const [notice, setNotice] = useState<(Notice & { index: number }) | null>(null)
+  const shownNotices = useRef<ShownNotice[]>([])
+  const awayCount = useRef(0)
 
   const topicId = searchParams.get('topicId') ?? undefined
   const subjectCode = searchParams.get('subject') ?? undefined
@@ -99,6 +109,8 @@ export default function QuizPage() {
   const questionIdsParam = searchParams.get('questionIds') ?? undefined
 
   const currentQuestion = questions[currentIndex]
+  const questionCrop = currentQuestion ? getQuestionCrop(currentQuestion.id) : null
+  const imageOnly = questionCrop !== null && !questionCrop.textOk
   const currentAnswer = answers.find((a) => a.questionId === currentQuestion?.id)
 
   useEffect(() => {
@@ -157,6 +169,53 @@ export default function QuizPage() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [currentQuestion, isAnswered, currentIndex, questions.length])
+
+  function showNotice(found: Notice | null, answered: number) {
+    if (!found) return
+    shownNotices.current.push({ kind: found.kind, at: answered })
+    setNotice({ ...found, index: currentIndex })
+  }
+
+  // Cevaptan sonra gidişata bakılır
+  const answeredCount = answers.filter((a) => a.selectedOption !== null).length
+  useEffect(() => {
+    if (answeredCount) showNotice(noticeAfterAnswer(answerSignals(questions, answers), mode, shownNotices.current), answeredCount)
+  }, [answeredCount])
+
+  // Soruda uzun süre kalındı mı
+  useEffect(() => {
+    if (!currentQuestion || isAnswered || !questionTimer) return
+    showNotice(noticeWhileSolving({ seconds: questionTimer, subjectCode: currentQuestion.subjectCode, awayCount: awayCount.current, answered: answeredCount }, mode, shownNotices.current), answeredCount)
+  }, [questionTimer])
+
+  // Ekrandan ayrılma: birkaç saniyelik geçişler sayılmaz
+  const openQuestionId = isAnswered ? undefined : currentQuestion?.id
+  useEffect(() => {
+    if (!openQuestionId) return
+    let hiddenAt = 0
+    const onChange = () => {
+      if (document.hidden) { hiddenAt = Date.now(); return }
+      const seconds = hiddenAt ? Math.round((Date.now() - hiddenAt) / 1000) : 0
+      hiddenAt = 0
+      if (seconds < 5) return
+      awayCount.current++
+      addAway(openQuestionId, seconds)
+    }
+    document.addEventListener('visibilitychange', onChange)
+    return () => document.removeEventListener('visibilitychange', onChange)
+  }, [openQuestionId, addAway])
+
+  /** Yanlışın tahmini nedeni: test öncesi geçmiş ve bu testte daha önce verilen cevaplarla */
+  function diagnose(questionId: string) {
+    const signals = answerSignals(questions, answers)
+    const index = signals.findIndex((s) => s.questionId === questionId)
+    const signal = signals[index]
+    if (!signal) return null
+    const earlier = signals.slice(0, index).filter((s) => signal.topicId && s.topicId === signal.topicId)
+    const past = background.topics[signal.topicId ?? ''] ?? { total: 0, correct: 0 }
+    const topic = { total: past.total + earlier.length, correct: past.correct + earlier.filter((s) => s.isCorrect).length }
+    return diagnoseMistake(signal, { topic, wrongBefore: background.wrongIds.includes(questionId) })
+  }
 
   // Load questions
   useEffect(() => {
@@ -219,6 +278,11 @@ export default function QuizPage() {
       setFavoriteIds(new Set(qs.filter((_, i) => checks[i]).map((q) => q.id)))
     }
 
+    shownNotices.current = []
+    awayCount.current = 0
+    setNotice(null)
+    setBackground(await loadBackground(profile.id, qs))
+
     const sid = crypto.randomUUID()
     startQuiz(sid, qs)
     setLoading(false)
@@ -256,9 +320,10 @@ export default function QuizPage() {
       questionId: ans.questionId,
       selectedOption: ans.selectedOption,
       isCorrect: ans.isCorrect ?? false,
-      timeSpentSeconds: ans.timeSpentSeconds,
+      timeSpentSeconds: ans.selectedOption === null ? 0 : ans.timeSpentSeconds,
       hintLevel: ans.hintLevel,
     }))
+    const mistakeType = (questionId: string) => mistakeReasons[questionId] ?? diagnose(questionId)?.type ?? 'knowledge_gap'
     try {
       await sb.from('quiz_sessions').upsert({
         id: quizAttemptId,
@@ -284,19 +349,13 @@ export default function QuizPage() {
 
       try {
         if (q.topicId) {
-          await updateTopicMastery(profile.id, q.topicId, q.subjectCode, ans.isCorrect ?? false)
+          await updateTopicMastery(profile.id, q.topicId, q.subjectCode, ans.isCorrect ?? false, mode === 'level_test')
         }
       } catch { /* ignore mastery errors */ }
 
       try {
-        if (ans.isCorrect === false && q.topicId) {
-          const reason = mistakeReasons[q.id] ?? inferMistakeType({
-            timeSpentSeconds: ans.timeSpentSeconds,
-            estimatedSeconds: q.estimatedSeconds,
-            subjectCode: q.subjectCode,
-            difficulty: q.difficulty,
-          })
-          await recordMistake(profile.id, q.id, q.topicId, q.subjectCode, reason)
+        if (ans.isCorrect === false) {
+          await recordMistake(profile.id, q.id, q.topicId ?? '', q.subjectCode, mistakeType(q.id))
         }
       } catch { /* ignore mistake record errors */ }
 
@@ -314,6 +373,10 @@ export default function QuizPage() {
         totalXP += xp
       }
     }
+
+    try {
+      await recordCorrectReviews(profile.id, answeredAnswers.filter((a) => a.isCorrect).map((a) => a.questionId))
+    } catch { /* ignore mistake record errors */ }
 
     // Award quiz completion XP (best-effort)
     let leveledUp = false
@@ -335,7 +398,11 @@ export default function QuizPage() {
       Boolean(topicId)
     ) {
       try {
-        await gamificationService.updateDailyTaskProgress(profile.id, 'topic_review', 1)
+        const answeredIds = new Set(answeredAnswers.map((a) => a.questionId))
+        const perTopic = new Map<string, number>()
+        for (const q of questions) if (q.topicId && answeredIds.has(q.id)) perTopic.set(q.topicId, (perTopic.get(q.topicId) ?? 0) + 1)
+        const studied = [...perTopic].filter(([id, n]) => id === topicId || n >= 3).map(([id]) => id)
+        await gamificationService.updateDailyTaskProgress(profile.id, 'topic_review', 1, studied)
         await gamificationService.updateWeeklyTaskProgress(profile.id, 'topic_review', 1)
       } catch { /* ignore task update errors */ }
     }
@@ -424,6 +491,10 @@ export default function QuizPage() {
         totalSeconds: timer,
         mode,
         topicId: topicId ?? null,
+        review: mode === 'level_test' ? null : reviewTest(
+          answerSignals(questions, answers).map((s): ReviewItem => ({ questionId: s.questionId, topicId: s.topicId, isCorrect: s.isCorrect, type: s.isCorrect ? undefined : mistakeType(s.questionId) })),
+          background.topicNames
+        ),
         answers: sessionAnswers,
         questions: questions.map((q) => ({
           id: q.id,
@@ -439,6 +510,8 @@ export default function QuizPage() {
   if (!currentQuestion) return null
 
   const progress = ((currentIndex + 1) / questions.length) * 100
+  const guess = currentAnswer?.isCorrect === false ? diagnose(currentQuestion.id) : null
+  const guessLabel = guess?.sure ? MISTAKE_CATEGORIES.find((c) => c.type === guess.type)?.label : undefined
 
   return (
     <div className="fixed inset-0 bg-(--bg-base) flex flex-col" style={{ zIndex: 1030 }}>
@@ -591,6 +664,19 @@ export default function QuizPage() {
         </div>
       </div>
 
+      {/* Gözetmen uyarısı */}
+      {notice && currentIndex - notice.index <= 1 && (
+        <div role="status" className="border-b border-[var(--border-default)] bg-[var(--color-primary-500)]/10 px-4 py-2 flex justify-center">
+          <div className="w-full max-w-2xl lg:max-w-3xl flex items-center gap-2.5">
+            <Compass size={16} aria-hidden className="shrink-0 text-[var(--color-primary-500)]" />
+            <p className="flex-1 text-[13px] leading-snug text-[var(--text-primary)]">{notice.text}</p>
+            <button onClick={() => setNotice(null)} aria-label="Uyarıyı kapat" className="shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] transition-colors">
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Question area */}
       <div className="flex-1 overflow-y-auto flex flex-col items-center">
         <div className="w-full max-w-2xl lg:max-w-3xl px-4 lg:px-8 pt-6 pb-32">
@@ -659,6 +745,7 @@ export default function QuizPage() {
 
               {/* Question text — LGS kitapçık okuma düzeni */}
               {(() => {
+                if (questionCrop) return <QuestionFigure key={questionCrop.url} crop={questionCrop} alt={`Soru ${currentIndex + 1} görseli`} className="mb-4" />
                 const imgUrl = getQuestionImageUrl(
                   currentQuestion.id,
                   pageMap
@@ -693,10 +780,12 @@ export default function QuizPage() {
                 )
               })()}
 
-              <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-card)] mb-6">
-                <p className="text-[var(--text-primary)] text-[17px] font-medium leading-[1.75] whitespace-pre-line">
-                  <MathText text={currentQuestion.content.text} />
-                </p>
+              <div className={cn('p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-default)] shadow-[var(--shadow-card)] mb-6', imageOnly && !currentQuestion.learningOutcomeCode && 'hidden')}>
+                {!imageOnly && (
+                  <p className="text-[var(--text-primary)] text-[17px] font-medium leading-[1.75] whitespace-pre-line">
+                    <MathText text={currentQuestion.content.text} />
+                  </p>
+                )}
                 {currentQuestion.learningOutcomeCode && (
                   <p className="mt-3 text-[10px] font-bold uppercase tracking-wider text-[var(--text-faint)]">
                     Kazanım: {currentQuestion.learningOutcomeCode}
@@ -705,8 +794,8 @@ export default function QuizPage() {
               </div>
 
               {/* Options */}
-              <div className="space-y-3 mb-6">
-                {currentQuestion.options?.map((opt) => {
+              <div className={cn('mb-6', imageOnly ? 'grid gap-3 min-[420px]:grid-cols-2' : 'space-y-3')}>
+                {shownOptions(currentQuestion.options ?? [], questionCrop).map((opt) => {
                   const isSelected = currentAnswer?.selectedOption === opt.id
                   const isCorrectOpt =
                     (Array.isArray(currentQuestion.correctAnswer)
@@ -743,9 +832,14 @@ export default function QuizPage() {
                   <p className="text-[11px] font-bold text-[var(--text-muted)] mb-2">
                     Neden yanlış oldu? <span className="font-normal opacity-75">(isteğe bağlı, tek dokunuş)</span>
                   </p>
+                  {guess && guessLabel && (
+                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed mb-2">
+                      {guess.reason} Tahminim: <strong className="text-[var(--text-primary)]">{guessLabel}</strong>. Farklıysa doğrusunu seç.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-1.5">
                     {MISTAKE_CATEGORIES.map((cat) => {
-                      const active = mistakeReasons[currentQuestion.id] === cat.type
+                      const active = (mistakeReasons[currentQuestion.id] ?? (guessLabel ? guess?.type : undefined)) === cat.type
                       return (
                         <button
                           key={cat.type}
@@ -825,7 +919,6 @@ export default function QuizPage() {
                         ❌ {currentQuestion.solution.whyIncorrect[currentAnswer.selectedOption]}
                       </p>
                     )}
-                    {currentQuestion.topicId && (
                       <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-[var(--border-subtle)]">
                         <button
                           type="button"
@@ -847,6 +940,7 @@ export default function QuizPage() {
                           <Sparkles size={13} />
                           Farklı Anlat
                         </button>
+                        {currentQuestion.topicId && <>
                         <button
                           type="button"
                           onClick={() => navigate(`/quiz/topic?topicId=${currentQuestion.topicId}`)}
@@ -863,8 +957,8 @@ export default function QuizPage() {
                           <PlayCircle size={13} />
                           Videoyu Aç
                         </button>
+                        </>}
                       </div>
-                    )}
                     {aiCoachText && (
                       <div className="mt-3 p-3 rounded-xl bg-purple-500/[0.08] border border-purple-500/25 text-xs text-[var(--text-primary)] whitespace-pre-line">
                         <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -916,7 +1010,7 @@ export default function QuizPage() {
           {!isAnswered && (
             currentQuestion.solution?.hints ? (
               <button
-                onClick={() => useHint(currentQuestion.id)}
+                onClick={() => countHint(currentQuestion.id)}
                 className="flex items-center gap-1.5 px-3 h-10 rounded-xl border border-[var(--border-default)] text-sm font-medium text-amber-600 hover:bg-amber-50 transition-colors"
               >
                 <Lightbulb size={14} />
@@ -926,7 +1020,9 @@ export default function QuizPage() {
               <button
                 type="button"
                 onClick={() => {
-                  const res = getSocraticHint(currentQuestion, socraticStep)
+                  // Cevaptan önce çözüm metni gösterilmez
+                  const res = getSocraticHint({ ...currentQuestion, solution: undefined }, socraticStep)
+                  countHint(currentQuestion.id)
                   setAiCoachText(res.text)
                   setSocraticStep((s) => (s < 3 ? ((s + 1) as 1 | 2 | 3) : 3))
                 }}
@@ -985,6 +1081,37 @@ export default function QuizPage() {
       </div>
     </div>
   )
+}
+
+interface Background { topics: Record<string, TopicStat>; wrongIds: string[]; topicNames: Record<string, string> }
+
+/** Gözetmenin ihtiyaç duyduğu geçmiş. Alınamazsa test yine açılır, teşhis yalnızca testteki cevaplara dayanır. */
+async function loadBackground(studentId: string, questions: Question[]): Promise<Background> {
+  const empty: Background = { topics: {}, wrongIds: [], topicNames: {} }
+  const topicIds = [...new Set(questions.flatMap((q) => (q.topicId ? [q.topicId] : [])))]
+  const load = Promise.all([
+    studentRepository.getAllTopicMastery(studentId),
+    sb.from('mistake_records').select('question_id').eq('student_id', studentId).in('question_id', questions.map((q) => q.id)),
+    sb.from('topics').select('id, name').in('id', topicIds),
+  ]).then(([masteries, wrong, names]): Background => ({
+    topics: Object.fromEntries(masteries.map((m) => [m.topicId, { total: m.totalAttempts, correct: m.correctAttempts }])),
+    wrongIds: ((wrong.data ?? []) as Array<{ question_id: string }>).map((r) => r.question_id),
+    topicNames: Object.fromEntries(((names.data ?? []) as Array<{ id: string; name: string }>).map((t) => [t.id, t.name])),
+  })).catch(() => empty)
+  // Yavaş bağlantıda testin açılması bekletilmez
+  return Promise.race([load, new Promise<Background>((resolve) => setTimeout(() => resolve(empty), 4000))])
+}
+
+/** Cevaplanan sorular, çözülme sırasıyla */
+function answerSignals(questions: Question[], answers: ReturnType<typeof useQuizStore.getState>['answers']): AnswerSignal[] {
+  return questions.flatMap((q) => {
+    const a = answers.find((x) => x.questionId === q.id)
+    if (!a || a.selectedOption === null) return []
+    return [{
+      questionId: q.id, topicId: q.topicId, subjectCode: q.subjectCode, isCorrect: a.isCorrect === true,
+      seconds: Math.max(1, a.timeSpentSeconds - a.awaySeconds), awaySeconds: a.awaySeconds, hinted: a.hintLevel > 0, rushLimit: rushLimit(q),
+    }]
+  })
 }
 
 function OptionButton({

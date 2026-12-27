@@ -183,6 +183,12 @@ export const CURRICULUM_DATA: CurriculumGradeData[] = [
               { name: 'Noktalama İşaretleri', outcomes: ['Nokta, virgül, noktalı virgül, iki nokta, tırnak işaretlerini doğru kullanır', 'Yay parantez ve kısa çizgi kullanımını kavrar'] },
             ],
           },
+          {
+            name: 'İletişim ve Medya',
+            topics: [
+              { name: 'İletişim, Haklar ve Medya Okuryazarlığı', outcomes: ['İletişimde nazik ve saygılı ifadeler kullanır', 'Medya içeriğinin güvenilirliğini ve kişisel hakları değerlendirir'] },
+            ],
+          },
         ],
       },
 
@@ -245,6 +251,30 @@ export const CURRICULUM_DATA: CurriculumGradeData[] = [
               { name: 'Dünya\'nın Hareketleri', outcomes: ['Günlük hareketin gündüz-geceye, yıllık hareketin mevsimlere etkisini açıklar'] },
               { name: 'Ay\'ın Hareketleri ve Tutulmalar', outcomes: ['Ay\'ın Dünya etrafındaki hareketini açıklar', 'Ay ve güneş tutulmalarının oluşumunu açıklar'] },
               { name: 'Uzay Araştırmaları', outcomes: ['Yapay uydular ve uzay istasyonları hakkında bilgi verir', 'Türkiye\'nin uzay çalışmalarını tanır'] },
+            ],
+          },
+          {
+            name: 'Vücudumuzdaki Sistemler',
+            topics: [
+              { name: 'Sindirim Sistemi', outcomes: ['Besinlerin sindirim kanalında izlediği yolu açıklar', 'Fiziksel ve kimyasal sindirimi ayırt eder'] },
+              { name: 'Dolaşım Sistemi', outcomes: ['Kalp, kan ve damarların görevlerini açıklar', 'Kan bağışının önemini kavrar'] },
+              { name: 'Solunum Sistemi', outcomes: ['Solunan havanın izlediği yolu açıklar', 'Solunum sistemini koruyan davranışları bilir'] },
+              { name: 'Boşaltım Sistemi', outcomes: ['Böbreklerin ve idrar yollarının görevlerini açıklar'] },
+              { name: 'Organ Bağışı ve Sağlıklı Yaşam', outcomes: ['Organ bağışının toplumsal önemini kavrar', 'Bağımlılığa karşı doğru davranışı bilir'] },
+            ],
+          },
+          {
+            name: 'Elektriklenme',
+            topics: [
+              { name: 'Elektrik Yükleri', outcomes: ['Pozitif, negatif ve nötr cisimleri ayırt eder', 'Yükler arasındaki itme ve çekmeyi açıklar'] },
+              { name: 'Elektriklenme Çeşitleri', outcomes: ['Sürtünme, dokunma ve etki ile elektriklenmeyi açıklar'] },
+            ],
+          },
+          {
+            name: 'Sürdürülebilir Yaşam ve Enerji',
+            topics: [
+              { name: 'Besin Zinciri ve Enerji Akışı', outcomes: ['Üretici, tüketici ve ayrıştırıcıları ayırt eder', 'Besin zincirinde enerji akışını açıklar'] },
+              { name: 'Su Ayak İzi ve Tasarruf', outcomes: ['Su ayak izini açıklar', 'Su tasarrufu sağlayan davranışları bilir'] },
             ],
           },
         ],
@@ -379,6 +409,30 @@ export const CURRICULUM_DATA: CurriculumGradeData[] = [
             topics: [
               { name: 'Technology and AI', outcomes: ['Discusses artificial intelligence and technology topics'] },
               { name: 'Opinion Language', outcomes: ['Expresses and supports opinions about technology'] },
+            ],
+          },
+          {
+            name: 'Ünite 8 — School Life',
+            topics: [
+              { name: 'School Life and Activities', outcomes: ['Talks about school activities and events'] },
+            ],
+          },
+          {
+            name: 'Ünite 9 — Classroom Life',
+            topics: [
+              { name: 'Classroom Language and Objects', outcomes: ['Uses classroom language and names classroom objects'] },
+            ],
+          },
+          {
+            name: 'Ünite 10 — Personal Life and Well-Being',
+            topics: [
+              { name: 'Health and Daily Habits', outcomes: ['Talks about health, feelings and daily habits'] },
+            ],
+          },
+          {
+            name: 'Ünite 11 — Family Life and Home',
+            topics: [
+              { name: 'Family and Home', outcomes: ['Talks about family members, housework and home'] },
             ],
           },
         ],

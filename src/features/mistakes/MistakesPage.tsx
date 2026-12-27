@@ -136,6 +136,7 @@ export default function MistakesPage() {
         <p className="text-(--text-muted) text-sm mt-1 tabular-nums">
           {unsolved.length} çözülmemiş yanlış
         </p>
+        <p className="text-(--text-muted) text-xs mt-1">Bir soruyu iki farklı günde doğru çözünce kapanır.</p>
       </motion.div>
 
       {/* Action row */}
@@ -307,7 +308,7 @@ export default function MistakesPage() {
             key={item.record.id}
             item={item}
             index={i}
-            onPractice={() => navigate(`/quiz/topic?topicId=${item.record.topicId}`)}
+            onPractice={() => navigate(item.record.topicId ? `/quiz/topic?topicId=${item.record.topicId}` : `/quiz/wrong_review?questionIds=${item.record.questionId}`)}
           />
         ))}
       </div>

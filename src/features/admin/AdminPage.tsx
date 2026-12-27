@@ -22,6 +22,7 @@ import { Card } from '@components/ui/Card'
 import { supabase as _supabase } from '@storage/supabase/client'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const sb = _supabase as any
+import { saveTextFile } from '@platform/index'
 import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
 import { getSetting, setSetting } from '@storage/supabase'
 import type { Question, Subject, Unit, Topic } from '@core/types'
@@ -1004,12 +1005,7 @@ function StudentsTab() {
       new Date(s.createdAt).toLocaleDateString('tr-TR'),
     ])
     const csv = [headers, ...rows].map(r => r.join(',')).join('\n')
-    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `ogrenciler-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click(); URL.revokeObjectURL(url)
+    void saveTextFile({ fileName: `ogrenciler-${new Date().toISOString().slice(0, 10)}.csv`, data: '\uFEFF' + csv, mimeType: 'text/csv;charset=utf-8;' })
   }
 
   const filtered = students.filter(s => {
@@ -1336,7 +1332,8 @@ function ContentTab() {
     try {
       // 1. Seed lgsRealQuestions (IDs encode year + session)
       const { LGS_REAL_QUESTIONS } = await import('@data/lgsRealQuestions')
-      await questionRepository.saveBatch(LGS_REAL_QUESTIONS)
+      const { withCorrectTopics } = await import('@engines/question/questionTopics')
+      await questionRepository.saveBatch(withCorrectTopics(LGS_REAL_QUESTIONS))
 
       // 2. Discover questions per year from DB by ID pattern
       // Sabit UUID'ler — her çalıştırmada aynı kayıtları günceller (upsert)
@@ -1397,7 +1394,8 @@ function ContentTab() {
         import('@data/sampleQuestions'), import('@data/lgsQuestions'), import('@data/lgsRealQuestions'),
       ])
       const all = [...SAMPLE_QUESTIONS, ...LGS_QUESTIONS, ...LGS_REAL_QUESTIONS]
-      await questionRepository.saveBatch(all)
+      const { withCorrectTopics } = await import('@engines/question/questionTopics')
+      await questionRepository.saveBatch(withCorrectTopics(all))
       await loadCounts()
       setResult({ success: true, message: `${all.length} soru yüklendi ✓` })
     } catch (err) {
@@ -1409,11 +1407,7 @@ function ContentTab() {
   async function exportQuestions() {
     const { data } = await sb.from('questions').select('*')
     if (!data?.length) return
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a'); a.href = url
-    a.download = `sinav-kocum-questions-${new Date().toISOString().slice(0, 10)}.json`
-    a.click(); URL.revokeObjectURL(url)
+    await saveTextFile({ fileName: `sinav-kocum-questions-${new Date().toISOString().slice(0, 10)}.json`, data: JSON.stringify(data, null, 2), mimeType: 'application/json' })
   }
 
   const miniStats = [
@@ -2484,13 +2478,7 @@ function RehearsalTab() {
                     [header, ...csvRows]
                       .map((row) => row.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
                       .join('\n')
-                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = `lgs-rota-prova-${selectedWeek}.csv`
-                  a.click()
-                  URL.revokeObjectURL(url)
+                  void saveTextFile({ fileName: `lgs-rota-prova-${selectedWeek}.csv`, data: csv, mimeType: 'text/csv;charset=utf-8;' })
                 }}
                 className="px-3 py-2 rounded-xl bg-emerald-600/80 hover:bg-emerald-600 text-xs font-bold text-white flex items-center gap-1.5 transition-colors"
               >

@@ -58,7 +58,7 @@ export function ClassDetail({ school, cls, classes, onBack, onChanged }: {
   }
 
   if (studentId) {
-    return <StudentDetail recordId={studentId} schoolName={school.name} className={cls.name} onBack={() => setStudentId(null)} />
+    return <StudentDetail recordId={studentId} schoolName={school.name} className={cls.name} canWrite={school.is_writable} onBack={() => setStudentId(null)} />
   }
 
   return (
@@ -224,7 +224,7 @@ export function ClassDetail({ school, cls, classes, onBack, onChanged }: {
               ))}
             </Card>
           )}
-          {school.my_role === 'teacher' && school.is_writable && <SendReport classId={cls.id} />}
+          {school.my_role === 'teacher' && school.is_writable && <SendReport classId={cls.id} className={cls.name} schoolName={school.name} />}
         </div>
       )}
       </>}

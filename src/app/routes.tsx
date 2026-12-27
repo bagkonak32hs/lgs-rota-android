@@ -13,6 +13,7 @@ const LicensePage = lazy(() => import('@features/license/LicensePage'))
 const SubscribePage = lazy(() => import('@features/billing/SubscribePage'))
 const ProfileSelectPage = lazy(() => import('@features/profile/ProfileSelectPage'))
 const AuthPage = lazy(() => import('@features/auth/AuthPage'))
+const ResetPasswordPage = lazy(() => import('@features/auth/ResetPasswordPage'))
 const AuthCallback = lazy(() => import('@features/auth/AuthCallback'))
 
 const HomePage = lazy(() => import('@features/home/HomePage'))
@@ -37,6 +38,7 @@ const GameMapPage = lazy(() => import('@features/gamification/GameMapPage'))
 const AchievementsPage = lazy(() => import('@features/gamification/AchievementsPage'))
 const AvatarPage = lazy(() => import('@features/gamification/AvatarPage'))
 
+const WeeklyReportPage = lazy(() => import('@features/home/WeeklyReportPage'))
 const AnalyticsPage = lazy(() => import('@features/analytics/AnalyticsPage'))
 const ProfilePage = lazy(() => import('@features/profile/ProfilePage'))
 const ParentDashboardPage = lazy(() => import('@features/parent/ParentDashboardPage'))
@@ -51,6 +53,8 @@ const AdminPage = lazy(() => import('@features/admin/AdminPage'))
 const BilimYolundaPage = lazy(() => import('@features/landing/BilimYolundaPage'))
 const SchoolPage = lazy(() => import('@features/school/SchoolPage'))
 const MySchoolPage = lazy(() => import('@features/school/MySchoolPage'))
+const SchoolTestPage = lazy(() => import('@features/school/SchoolTestPage'))
+const LiveExamPage = lazy(() => import('@features/school/LiveExamPage'))
 
 function S({ children, inline = false }: { children: React.ReactNode; inline?: boolean }) {
   return (
@@ -68,6 +72,10 @@ export const router = createBrowserRouter([
   {
     path: '/auth/callback',
     element: <S><AuthCallback /></S>,
+  },
+  {
+    path: '/sifre-yenile',
+    element: <S><ResetPasswordPage /></S>,
   },
   {
     path: '/splash',
@@ -178,6 +186,10 @@ export const router = createBrowserRouter([
         element: <S><AnalyticsPage /></S>,
       },
       {
+        path: 'karne',
+        element: <S><WeeklyReportPage /></S>,
+      },
+      {
         path: 'profile/:studentId',
         element: <S><ProfilePage /></S>,
       },
@@ -205,7 +217,11 @@ export const router = createBrowserRouter([
         path: 'privacy',
         element: <S><PrivacyPolicyPage /></S>,
       },
-      ...(SCHOOL_ENABLED ? [{ path: 'okulum', element: <S inline><MySchoolPage /></S> }] : []),
+      ...(SCHOOL_ENABLED ? [
+        { path: 'okulum', element: <S inline><MySchoolPage /></S> },
+        { path: 'okulum/test/:testId', element: <S inline><SchoolTestPage /></S> },
+        { path: 'okulum/sinav/:examId', element: <S inline><LiveExamPage /></S> },
+      ] : []),
     ],
   },
   {

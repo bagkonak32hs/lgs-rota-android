@@ -1,24 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, X, BookOpen, HelpCircle, ArrowRight } from 'lucide-react'
-import { CURRICULUM_DATA } from '@data/curriculum'
+import { buildTopicHits, loadTopicHits, type TopicHit } from '@engines/curriculum/topicSearch'
 import { useStudentStore } from '@app/stores/studentStore'
 import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
-import type { Question, SubjectCode } from '@core/types'
+import type { Question } from '@core/types'
 import { SubjectIcon } from '@components/ui/SubjectIcon'
 
 interface GlobalSearchModalProps {
   open: boolean
   onClose: () => void
-}
-
-interface TopicHit {
-  topicId: string
-  topicName: string
-  unitName: string
-  subjectCode: SubjectCode
-  subjectName: string
-  outcomeMatch?: string
 }
 
 export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
@@ -27,32 +18,16 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
   const [query, setQuery] = useState('')
   const [questionHits, setQuestionHits] = useState<Question[]>([])
 
-  const allTopics = useMemo<TopicHit[]>(() => {
-    const grade = profile?.grade ?? 8
-    const gradeData = CURRICULUM_DATA.find((g) => g.grade === grade)
-    if (!gradeData) return []
-    const hits: TopicHit[] = []
-    for (const sub of gradeData.subjects) {
-      sub.units.forEach((u, ui) => {
-        u.topics.forEach((t, ti) => {
-          const topicId = `${grade}-${sub.code}-u${ui + 1}-t${ti + 1}`
-          const outcomeText = [
-            ...(t.outcomes ?? []),
-            ...(t.outcomeCodes ?? []),
-          ].join(' · ')
-          hits.push({
-            topicId,
-            topicName: t.name,
-            unitName: u.name,
-            subjectCode: sub.code as SubjectCode,
-            subjectName: sub.name,
-            outcomeMatch: outcomeText,
-          })
-        })
-      })
-    }
-    return hits
-  }, [profile?.grade])
+  const grade = profile?.grade ?? 8
+  const [loaded, setLoaded] = useState<{ grade: number; hits: TopicHit[] } | null>(null)
+  const allTopics = useMemo(() => (loaded?.grade === grade ? loaded.hits : buildTopicHits(grade, [], [])), [loaded, grade])
+
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    loadTopicHits(grade).then((hits) => { if (!cancelled) setLoaded({ grade, hits }) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [open, grade])
 
   const topicHits = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -63,7 +38,7 @@ export function GlobalSearchModal({ open, onClose }: GlobalSearchModalProps) {
           t.topicName.toLowerCase().includes(q) ||
           t.unitName.toLowerCase().includes(q) ||
           t.subjectName.toLowerCase().includes(q) ||
-          (t.outcomeMatch?.toLowerCase().includes(q) ?? false)
+          t.outcomeMatch.toLowerCase().includes(q)
       )
       .slice(0, 8)
   }, [allTopics, query])

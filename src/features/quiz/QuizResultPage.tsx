@@ -11,6 +11,8 @@ import type { QuizAttempt, QuizAnswer } from '@core/types'
 const sb = _supabase as any
 import { FullscreenLoader } from '@components/ui/FullscreenLoader'
 import { cn } from '@utils/cn'
+import { CoachReview } from './CoachReview'
+import type { TestReview } from '@engines/coach/supervisor'
 
 interface ResultData {
   attempt: QuizAttempt
@@ -26,6 +28,7 @@ interface NavState {
   totalSeconds?: number
   mode?: string
   topicId?: string | null
+  review?: TestReview | null
   answers?: Array<{
     questionId: string
     selectedOption: string | null
@@ -44,6 +47,7 @@ export default function QuizResultPage() {
   const [loading, setLoading] = useState(true)
   const [showAnswers, setShowAnswers] = useState(false)
   const navMode = (location.state as NavState | null)?.mode ?? ''
+  const review = (location.state as NavState | null)?.review ?? null
   const navTopicId = (location.state as NavState | null)?.topicId ?? null
 
   useEffect(() => {
@@ -192,6 +196,18 @@ export default function QuizResultPage() {
             </motion.div>
           )}
         </motion.div>
+
+        {navMode === 'level_test' && (
+          <button
+            onClick={() => navigate('/home')}
+            className="w-full mb-6 p-4 rounded-2xl text-left border border-[var(--color-primary-500)]/40 bg-[var(--color-primary-500)]/10"
+          >
+            <span className="block text-sm font-black text-[var(--text-primary)]">Seni tanıdık, planın hazır</span>
+            <span className="block text-xs text-[var(--text-secondary)] mt-0.5">Bu bir not değil, başlangıç noktan. Koçunun bugünkü planını ana sayfada gör.</span>
+          </button>
+        )}
+
+        {review && <CoachReview review={review} />}
 
         {/* Stats grid */}
         <motion.div

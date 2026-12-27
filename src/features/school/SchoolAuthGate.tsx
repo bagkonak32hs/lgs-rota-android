@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Card } from '@components/ui/Card'
 import { Button } from '@components/ui/Button'
 import { supabase } from '@storage/supabase/client'
@@ -108,8 +109,14 @@ function AuthForm({ intro, allowSignup }: { intro: string; allowSignup: boolean 
       </form>
       {!signup && (
         <Button variant="ghost" size="sm" fullWidth className="mt-2" disabled={busy || !address} onClick={() => void requestCode()}>
-          {mode === 'code' ? 'Kodu yeniden gönder' : 'Şifrem yok veya unuttum: e-postama giriş kodu gönder'}
+          {mode === 'code' ? 'Kodu yeniden gönder' : 'Şifresiz gir: e-postama giriş kodu gönder'}
         </Button>
+      )}
+      {mode === 'login' && (
+        <Link to="/sifre-yenile?okul=1" state={{ email: address }}
+          className="mt-1 flex min-h-9 items-center justify-center text-sm font-semibold text-indigo-500 hover:underline">
+          Şifremi unuttum veya şifrem yok
+        </Link>
       )}
       {mode === 'code' ? (
         <Button variant="ghost" size="sm" fullWidth className="mt-1" onClick={() => { setConfirming(false); setMode('login') }}>Geri dön</Button>

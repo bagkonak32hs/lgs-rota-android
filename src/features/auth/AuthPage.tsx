@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Mail, Lock, Eye, EyeOff, User, Loader2, ArrowRight, CheckCircle2, School } from 'lucide-react'
 import { supabase } from '@storage/supabase/client'
@@ -563,6 +563,11 @@ export default function AuthPage() {
                       Beni hatırla
                     </span>
                   </label>
+
+                  <Link to="/sifre-yenile" state={{ email: loginEmail }}
+                    className="self-start -mt-2 py-1 text-sm font-semibold hover:underline" style={{ color: '#a78bfa' }}>
+                    Şifremi unuttum
+                  </Link>
 
                   <AnimatePresence>
                     {loginError && <ErrorBubble message={loginError} />}

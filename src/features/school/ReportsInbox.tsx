@@ -6,8 +6,10 @@ import { schoolApi, type SchoolSummary, type SentReport } from './schoolApi'
 import { formatDateTime } from './schoolUtils'
 import { classReport } from './report'
 import { ReportButtons } from './ReportButtons'
-import { ConfirmButton, DataTable, Heading, Notice } from './ui'
-import { useAction } from './useAsync'
+import { insightApi, type ReportReply, type ReportSnapshot } from './insightApi'
+import { ReportBody } from './ReportBody'
+import { ConfirmButton, Field, Heading, Notice, inputClass } from './ui'
+import { useAction, useAsync } from './useAsync'
 
 /** Öğretmenlerin ilettiği sınıf raporları. Rapor, gönderildiği andaki verileri gösterir. */
 export function ReportsInbox({ school, reports, error, onChanged }: {
@@ -18,6 +20,7 @@ export function ReportsInbox({ school, reports, error, onChanged }: {
 }) {
   const [openId, setOpenId] = useState<string | null>(null)
   const action = useAction()
+  const replies = useAsync(() => insightApi.replies(school.id).catch(() => []), school.id)
   const open = reports?.find((r) => r.id === openId)
 
   function openReport(r: SentReport) {
@@ -38,13 +41,8 @@ export function ReportsInbox({ school, reports, error, onChanged }: {
         </div>
         {action.error && <Notice kind="error">{action.error}</Notice>}
         <p className="text-sm text-(--text-muted)">{open.author_name}, {formatDateTime(open.created_at)} tarihinde iletti.</p>
-        {open.note && <Card><p className="text-sm text-(--text-primary) whitespace-pre-wrap break-words">{open.note}</p></Card>}
-        {build().tables.map((t) => (
-          <Card key={t.heading}>
-            <Heading>{t.heading}</Heading>
-            <DataTable head={t.rows[0]} rows={t.rows.slice(1).map((cells, i) => ({ key: String(i), cells }))} empty="Kayıt yok." />
-          </Card>
-        ))}
+        <ReportBody report={build()} />
+        {replies.data && <Reply key={open.id} reportId={open.id} reply={replies.data.find((r) => r.report_id === open.id)} onSaved={replies.reload} />}
       </div>
     )
   }
@@ -63,11 +61,38 @@ export function ReportsInbox({ school, reports, error, onChanged }: {
                 <span className="block text-sm font-bold text-(--text-primary)">{r.class_name} · {r.author_name}</span>
                 <span className="block text-xs text-(--text-muted) truncate">{formatDateTime(r.created_at)}{r.note ? ` · ${r.note}` : ''}</span>
               </span>
+              {(r.snapshot as ReportSnapshot).teacher?.urgent && <span className="shrink-0 rounded-lg bg-rose-500/15 px-2 py-0.5 text-xs font-bold text-(--text-primary)">Öncelikli</span>}
               {!r.read_at && <span className="shrink-0 rounded-lg bg-indigo-600 px-2 py-0.5 text-xs font-bold text-white">Yeni</span>}
             </button>
           </li>
         ))}
       </ul>
+    </Card>
+  )
+}
+
+/** Yöneticinin rapora yanıtı; öğretmen Raporlarım bölümünde görür. */
+function Reply({ reportId, reply, onSaved }: { reportId: string; reply: ReportReply | undefined; onSaved: () => void }) {
+  const [body, setBody] = useState(reply?.body ?? '')
+  const [saved, setSaved] = useState(false)
+  const { busy, error, run } = useAction()
+  async function submit(e: React.FormEvent) {
+    e.preventDefault()
+    setSaved(false)
+    if (await run(() => insightApi.reply(reportId, body))) { setSaved(true); onSaved() }
+  }
+  return (
+    <Card>
+      <Heading>Öğretmene yanıt</Heading>
+      <form onSubmit={submit} className="space-y-3">
+        {error && <Notice kind="error">{error}</Notice>}
+        {saved && <Notice kind="success">Yanıtınız öğretmene iletildi.</Notice>}
+        {reply && !saved && <p className="text-xs text-(--text-muted)">{reply.author_name}, {formatDateTime(reply.created_at)} tarihinde yanıtladı. Metni değiştirip yeniden gönderebilirsiniz.</p>}
+        <Field label="Yanıtınız">
+          <textarea className={inputClass} rows={3} required maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)} />
+        </Field>
+        <Button type="submit" size="sm" loading={busy}>Yanıtı gönder</Button>
+      </form>
     </Card>
   )
 }
