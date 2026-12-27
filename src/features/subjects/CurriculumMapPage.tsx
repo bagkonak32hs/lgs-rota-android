@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, ChevronDown, ChevronRight, Lock, Play, RotateCcw, PlayCircle } from 'lucide-react'
-import { TOPIC_VIDEO_IDS, normTr } from '@data/topicVideos'
+import { getTopicVideoId } from '@data/topicVideos'
 import { ProgressRing } from '@components/ui/ProgressRing'
 import { useStudentStore } from '@app/stores/studentStore'
 import { curriculumService } from '@engines/curriculum/CurriculumService'
@@ -103,8 +103,9 @@ export default function CurriculumMapPage() {
   const overallProgress =
     totalTopics > 0 ? Math.round((masteredTopics / totalTopics) * 100) : 0
 
+  const selectedTopicId = units.flatMap((u) => u.topics).find((t) => t.name === selectedTopicName)?.id
   const selectedVideoId = selectedTopicName
-    ? (TOPIC_VIDEO_IDS[normTr(selectedTopicName)] ?? null)
+    ? getTopicVideoId(selectedTopicName, selectedTopicId)
     : null
 
   return (
@@ -210,7 +211,7 @@ export default function CurriculumMapPage() {
                             index={topicIndex}
                             isLast={topicIndex === unit.topics.length - 1}
                             isSelected={selectedTopicName === topic.name}
-                            hasVideo={!!TOPIC_VIDEO_IDS[normTr(topic.name)]}
+                            hasVideo={!!getTopicVideoId(topic.name, topic.id)}
                             onHover={() => setSelectedTopicName(topic.name)}
                             onStartQuiz={() => navigate(`/quiz/topic?topicId=${topic.id}`)}
                             onViewTopic={() => navigate(`/topic/${topic.id}`)}

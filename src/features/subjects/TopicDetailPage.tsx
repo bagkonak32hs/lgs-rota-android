@@ -118,7 +118,7 @@ export default function TopicDetailPage() {
   const score = mastery?.score ?? 0
   const level = getMasteryLevel(score)
   const nextReviewDue = mastery?.nextReviewAt && mastery.nextReviewAt <= Date.now()
-  const videoId = getTopicVideoId(topic.name)
+  const videoId = getTopicVideoId(topic.name, topic.id)
   const summary = getTopicSummary(topic.name)
   const subjectColor = subject?.color ?? 'var(--color-primary-500)'
 

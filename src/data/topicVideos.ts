@@ -255,6 +255,76 @@ export const TOPIC_VIDEO_IDS: Record<string, string> = {
   'opinion language': '8PrBbO7GM7s',
 }
 
+/**
+ * Konu kimliğine bağlı videolar; ada göre eşleşen TOPIC_VIDEO_IDS listesinden önce gelir.
+ * Aynı adı taşıyan 7. ve 8. sınıf konularının karışmaması için yeni videolar buraya eklenir.
+ * Hepsi gömülü oynatıcıda açılarak denendi (2026-12-27); izin bilgisi tek başına yeterli değil.
+ */
+export const TOPIC_VIDEO_BY_TOPIC_ID: Record<string, string> = {
+  '8-din-u4-t1': 'PTPQszR3I3A', // İslam Düşüncesinde Yorumlar 7DIN7 2026
+  '8-fen-u2-t4': '00_wP28QZ1Y', // 8. Sınıf Fen DNA, Genetik Kod 4 Kalıtsal Hastalıklar: Albinizm, Hemofili | Light
+  '8-fen-u2-t5': 'bkBij2De0Qk', // Biyoteknoloji: Genetik Mühendisliği 8. Sınıf Fen 2025LGS
+  '8-fen-u2-t6': 'Lf6pI7RVeYI', // 8. Sınıf Fen DNA ve Genetik Kod 6: Varyasyon, Adaptasyon, Doğal Seçilim | Lightb
+  '8-fen-u4-t3': 'buYSVhrmy7U', // Türkiye'de Kimya Endüstrisi 8FEN16 2026LGS
+  '8-fen-u4-t5': 'QwVtWuSoRss', // Periyodik Sistem 8FEN10 2027LGS
+  '8-fen-u4-t6': 'vGx9BwyZr_s', // Maddenin Isı ile Etkileşimi 8FEN14 2026LGS
+  '8-fen-u6-t1': 'Kkvekq_yzX8', // Aynalar - Konu Özeti 7FEN14 2026
+  '8-fen-u8-t1': 'MjXAoVA0YI8', // TEKTE BİTİR - LGS 2025: 8. Sınıf Fen Bilimleri : Basit Makineler
+  '8-fen-u9-t1': 'nNrn-JE27hQ', // Besin Zinciri ve Enerji Akışı 8FEN21 2026LGS
+  '8-fen-u9-t2': 'rvC9M8BxlDU', // Fotosentez 8FEN22 2026LGS
+  '8-fen-u9-t3': 'qVg7J73rdsA', // TEKTE BİTİR - LGS 2025: 8. Sınıf Fen Bilimleri : Madde Döngüleri ve Sürdürülebil
+  '8-ingilizce-u6-t1': 'Ljx9Ep0Oiis', // Science 8ING9 2026LGS
+  '8-ingilizce-u6-t2': 'm1gcaMUrSFg', // If Clause Type 1 Konu Anlatımı 76
+  '8-ingilizce-u7-t1': '-EQkevfnZs8', // Biographies 7ING3 2027
+  '8-ingilizce-u7-t2': 'q5vsO2uso0s', // Tourism 8ING7 2026LGS
+  '8-ingilizce-u11-t1': 'R6L2q0CWpVU', // On The Phone 8ING4 2026LGS
+  '8-ingilizce-u12-t1': 'SM7qKb0FOgs', // Adventures 8ING6 2026LGS
+  '8-ingilizce-u13-t1': 'cskgYpPbgkw', // İngilizce Zamanlar Konu Anlatımı
+  '8-matematik-u7-t5': 'A5NDQUVi5NY', // Üçgende Açı Kenar İlişkisi | LGS 2025 | 8.Sınıf Matematik
+  '8-tarih-u1-t4': 'd12BThyN1xk', // Uyanan Avrupa ve Sarsılan Osmanlı 8SOS1 2026LGS
+  '8-tarih-u3-t4': 'ZZ7eBT0NHUc', // 8.Sınıf İnkılap Tarihi 3.Ünite Milli Mücadelenin Sanat ve Edebiyata Yansımaları
+  '8-tarih-u4-t1': 'p0dh6Wr3i8g', // Siyasi Alandaki Gelişmeler 8SOS17 2026LGS
+  '8-tarih-u4-t4': 'vNgsejeUqgA', // Toplumsal - Ekonomi - Sağlık Alanındaki Gelişmeler 8SOS19 2026LGS
+  '8-tarih-u5-t3': 'zFPJ7aD1JM4', // Atatürk Dönemi Türk Dış Politikası 8. Sınıf İnkılap 2025LGS
+  '8-turkce-u5-t2': 'idwfHskHiio', // Noktalama İşaretleri 8TURK17 2026LGS
+  '8-turkce-u5-t3': '9uVcQ25YJIU', // 14) Paragrafta Anlam | Paragraf Oluşturma | Türkçe | Aker KARTAL - 2027
+  '7-din-u1-t1': 'mGx3TbmMqyI', // 9. Sınıf Din Kültürü Ve Ahlak Bilgisi | İnsan ve İnsanın Yaratılışı I Konu Anlat
+  '7-din-u1-t2': 'ubgByNj4avs', // Vahiy ve Vahyin Gönderiliş Amacı | 6. Sınıf Din evokul Kampı
+  '7-din-u3-t1': 'OuLTQD8NxA0', // Namaz İbadeti ve Çeşitleri 5DIN2 2027
+  '7-din-u4-t3': 'NbAQ3q1DpK8', // 10. Sınıf Din Kültürü 4. Ünite İslam Çevre ve Ahlak
+  '7-fen-u3-t3': 'qEP0MXIDsh0', // Basit Makinelere Giriş 8FEN17 2026LGS
+  '7-fen-u4-t3': 'yoaQE6qOQoM', // Karışımlar ve Karışımların Ayrılması 7FEN11 2026
+  '7-fen-u7-t1': 'RYU2sdZX7EQ', // Sindirim Sistemi 7FEN5 2027
+  '7-fen-u7-t2': 'WPNjW1cMt5A', // Dolaşım Sistemi | 7. Sınıf | Yeni Müfredat
+  '7-fen-u7-t3': '4LrGEAulWyU', // Solunum Sistemi 7FEN7 2027
+  '7-fen-u7-t4': 'uQ_iUDQ5a0M', // Boşaltım Sistemi | 7. Sınıf | Yeni Müfredat
+  '7-fen-u7-t5': 'p6Z3goBvSvI', // Kan ve Organ Bağışı | 7. Sınıf Fen Bilimleri | 20262027
+  '7-fen-u8-t1': 'rEQrsWL_1XA', // Elektrik Yükleri ve Elektriklenme 8FEN26 2026LGS
+  '7-fen-u8-t2': 'p8VjiUNQwGI', // Elektriklenme Çeşitleri ve Elektroskop | 8. Sınıf Fen Bilimleri | Lightboard ile
+  '7-fen-u9-t1': 'nNrn-JE27hQ', // Besin Zinciri ve Enerji Akışı 8FEN21 2026LGS
+  '7-fen-u9-t2': 'rOsgz7uYuyU', // Suyu Nasıl Kullanıyoruz : Su Verimliliği ve Su Ayak İzi (TEİAŞ Akademi)
+  '7-ingilizce-u3-t1': 'vKsn819nLWY', // Wild Animals 7ING4 2026
+  '7-ingilizce-u5-t1': '82nDllNOQFg', // Weather and Emotions 6ING4 2026
+  '7-ingilizce-u5-t2': '9cf4vYqlAhk', // İngilizce Bağlaçlar Konu Anlatımı (and, but, because, so) - Ders 27
+  '7-ingilizce-u6-t1': '-EQkevfnZs8', // Biographies 7ING3 2027
+  '7-ingilizce-u6-t2': 'P30m1izV99g', // Appearance And Personality 7ING1 2027
+  '7-ingilizce-u8-t1': 'YhEPU4_3Gac', // School Life 6ING1 2027
+  '7-ingilizce-u9-t1': 'yIjXR-AT6yc', // Classroom Life 5ING2 2027
+  '7-ingilizce-u10-t1': 'QoqZHHgVkwI', // 7. Sınıf İngilizce - Daily Routines of an Athlete & Healty Life Style | 2022
+  '7-ingilizce-u11-t1': '4kmqTRcOdxI', // Family Life 5ING4 2026
+  '7-sosyal-u2-t1': 'Yf6uSO19C5c', // Türkler İslamiyet ile Tanışıyor - Yeni Yurt Anadolu 6. Sınıf Sosyal 2025
+  '7-sosyal-u2-t4': '9EG8vABYIE8', // 7 Sınıf / Ders / Sosyal Bilgiler / Konu : Osmanlı Kültür ,Sanat ve Estetik Anlay
+  '7-turkce-u2-t1': 'SQloNda4ApQ', // Söz Sanatları 7TURK3 2027
+  '7-turkce-u3-t1': 'IuWPehO_bBI', // Parçada Anlam 7TURK6 2026
+  '7-turkce-u3-t4': 'UDokcGDtVH8', // Paragrafta Anlam | 7. Sınıf uzaktaneğitim evokul Kampı
+  '7-turkce-u5-t1': 'vtBBBsoM1zo', // 5 dk'da Sıfat | Çak Bi 5lik
+  '7-turkce-u5-t2': 'qUyfJCIEGWk', // 5 dk'da Edat, Bağlaç, Ünlem| Çak Bi 5lik
+  '7-turkce-u5-t3': 'sEUzpIcarU8', // 7. Sınıf Türkçe | Fiiller (Kip ve Kişi Ekleri)
+  '7-turkce-u6-t1': 'UTtOSPC-bvc', // Yazım Kuralları Konu Anlatımı: Büyük Harflerin Yazımı | Lightboard ile 7. Sınıf 
+  '7-turkce-u6-t3': 'HgLjYNbWpCA', // Noktalama İşaretleri 7TURK16 2026
+  '7-turkce-u7-t1': '2ZRDZLGZVMk', // İletişim ve İnsan İlişkileri - Konu Özeti 7SOS1 2026
+}
+
 export function normTr(s: string): string {
   return s
     .replace(/[ıİ]/g, 'i')                    // Turkish I — BEFORE toLowerCase
@@ -270,6 +340,6 @@ export function normTr(s: string): string {
     .trim()
 }
 
-export function getTopicVideoId(topicName: string): string | null {
-  return TOPIC_VIDEO_IDS[normTr(topicName)] ?? null
+export function getTopicVideoId(topicName: string, topicId?: string): string | null {
+  return (topicId ? TOPIC_VIDEO_BY_TOPIC_ID[topicId] : undefined) ?? TOPIC_VIDEO_IDS[normTr(topicName)] ?? null
 }
