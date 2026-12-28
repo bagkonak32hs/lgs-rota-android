@@ -62,6 +62,12 @@ export function initNativeLifecycle(handlers: NativeLifecycleHandlers): () => vo
   })
 
   const backSub = App.addListener('backButton', () => {
+    // 0. Tam ekran video: yalnızca tam ekrandan çık, sayfada kal
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {})
+      return
+    }
+
     // 1. Close any open modal/dialog first
     const openDialog = [...document.querySelectorAll('[role="dialog"], [data-modal-open="true"]')].at(-1)
     if (openDialog) {

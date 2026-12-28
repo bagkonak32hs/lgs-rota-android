@@ -71,6 +71,19 @@ describe('Android geri tuşu', () => {
     expect(back).not.toHaveBeenCalled()
   })
 
+  it('tam ekran videoda ilk basış yalnızca tam ekranı kapatır, ikincisi geri gider', () => {
+    const exit = vi.fn(async () => { Reflect.deleteProperty(document, 'fullscreenElement') })
+    Object.defineProperty(document, 'fullscreenElement', { value: document.body, configurable: true })
+    Object.defineProperty(document, 'exitFullscreen', { value: exit, configurable: true })
+    press()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(back).not.toHaveBeenCalled()
+    press()
+    expect(exit).toHaveBeenCalledTimes(1)
+    expect(back).toHaveBeenCalledTimes(1)
+    Reflect.deleteProperty(document, 'exitFullscreen')
+  })
+
   it('kök sayfada ilk basış uyarır, ikincisi uygulamayı kapatır', () => {
     path = '/home'
     press()
