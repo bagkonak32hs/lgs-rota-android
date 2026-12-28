@@ -1,4 +1,5 @@
 import { supabase as _supabase } from '@storage/supabase/client'
+import { allRows } from '@storage/supabase/allRows'
 import { questionRepository } from '@storage/supabase/SupabaseQuestionRepository'
 import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
 import { isQuestionApproved } from '@engines/question/QuestionQuality'
@@ -176,10 +177,12 @@ async function selectBalanced(
     .filter((m) => m.topicId.startsWith(`${grade}-`) && (!subjectCode || m.subjectCode === subjectCode))
   if (mastery.length < 3) return []
 
-  let query = supabase.from('questions').select('id, topic_id, difficulty').eq('grade', grade)
-  if (subjectCode) query = query.eq('subject_code', subjectCode)
-  const { data } = await query
-  const pool = ((data ?? []) as Array<{ id: string; topic_id: string | null; difficulty: Difficulty | null }>)
+  const { data } = await allRows<{ id: string; topic_id: string | null; difficulty: Difficulty | null }>((from, to) => {
+    let query = supabase.from('questions').select('id, topic_id, difficulty').eq('grade', grade)
+    if (subjectCode) query = query.eq('subject_code', subjectCode)
+    return query.order('id').range(from, to)
+  })
+  const pool = (data ?? [])
     .filter((r) => isQuestionApproved({ id: r.id, reviewStatus: 'approved' } as Question))
     .map((r) => ({ id: r.id, topicId: r.topic_id ?? undefined, difficulty: r.difficulty ?? 'medium' }))
 

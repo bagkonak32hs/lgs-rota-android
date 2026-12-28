@@ -1,4 +1,5 @@
 import { supabase as _supabase } from '@storage/supabase/client'
+import { allRows } from '@storage/supabase/allRows'
 import { studentRepository } from '@storage/supabase/SupabaseStudentRepository'
 import { isQuestionApproved } from '@engines/question/QuestionQuality'
 import { compareWithTargetSchool, estimateLGSScore } from '@engines/exam/LGSScoreEstimator'
@@ -21,13 +22,13 @@ function loadBank(grade: number): Promise<Bank> {
   if (!bank) {
     bank = (async () => {
       const [{ data: questions, error }, { data: names }] = await Promise.all([
-        sb.from('questions').select('id, topic_id, subject_code').eq('grade', grade),
+        allRows<{ id: string; topic_id: string | null; subject_code: SubjectCode }>((from, to) => sb.from('questions').select('id, topic_id, subject_code').eq('grade', grade).order('id').range(from, to)),
         sb.from('topics').select('id, name'),
       ])
       if (error) throw error
       const nameOf = new Map(((names ?? []) as Array<{ id: string; name: string }>).map((t) => [t.id, t.name]))
       const result: Bank = { topics: new Map(), topicOf: new Map(), ids: new Set() }
-      for (const q of (questions ?? []) as Array<{ id: string; topic_id: string | null; subject_code: SubjectCode }>) {
+      for (const q of questions ?? []) {
         if (!isQuestionApproved({ id: q.id, reviewStatus: 'approved' } as Question)) continue
         result.ids.add(q.id)
         const name = q.topic_id && nameOf.get(q.topic_id)

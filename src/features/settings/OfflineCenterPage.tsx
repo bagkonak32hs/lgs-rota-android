@@ -63,7 +63,7 @@ export default function OfflineCenterPage() {
         .from('questions')
         .select('*')
         .eq('grade', 8)
-        .limit(500)
+        .limit(1000)
       if (error) throw error
       const rows = (data ?? []) as Record<string, unknown>[]
       const mapped: Question[] = rows.map((raw) => ({

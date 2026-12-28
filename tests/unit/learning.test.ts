@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { LEVEL_TEST_IDS } from '@engines/coach/coach'
+import { getTopicSummary } from '@data/topicSummaries'
+import { getTopicVideoId } from '@data/topicVideos'
 import { mixByLevel, pickBalanced, type PoolItem } from '@engines/question/AdaptiveSelector'
 import { nextTopicMastery, splitReviewed } from '@engines/question/MasteryService'
 import { generateWeeklyStudyPlan, markSolvedDays } from '@engines/study/StudyPlanService'
 import { gamificationService } from '@engines/gamification/GamificationService'
-import { withCorrectTopics } from '@engines/question/questionTopics'
+import { OFF_CURRICULUM_IDS, withCorrectTopics } from '@engines/question/questionTopics'
 import TOPICS from '@data/questionTopics.json'
 import type { Question, TaskItem } from '@core/types'
 
@@ -97,5 +101,33 @@ describe('konu etiketleri', () => {
     expect(Object.values(TOPICS).filter((t) => t !== null && !/^[78]-(matematik|fen|turkce|tarih|din|ingilizce)-u\d+-t\d+$/.test(t))).toEqual([])
     const [a, b, c] = withCorrectTopics([{ id: 'q-mat-001', topicId: 'eski' }, { id: 'lgs2018-say-mat-q01', topicId: 'eski' }, { id: 'okulun-sorusu', topicId: 'eski' }] as unknown as Question[])
     expect([a.topicId, b.topicId, c.topicId]).toEqual(['8-matematik-u2-t2', undefined, 'eski'])
+  })
+})
+
+describe('7. ve 8. sınıf program düzeni (curriculum_7_8.sql)', () => {
+  const sql = readFileSync('src/storage/supabase/curriculum_7_8.sql', 'utf8')
+  const table = (name: string) => [...sql.slice(sql.indexOf(`INSERT INTO ${name} VALUES`)).split(';')[0].matchAll(/^ {2}\('([^']+)', (?:'([^']+)'|NULL), (?:'((?:[^']|'')+)'|(\d+))/gm)]
+  const topics = table('c_topics').map((m) => ({ id: m[1], unit: m[2], name: m[3].replace(/''/g, "'") }))
+  const shown = topics.filter((t) => !t.unit.startsWith('arsiv-'))
+  const questions = JSON.parse(sql.split('$soru$')[1]) as Array<{ id: string; topic_id: string; subject_code: string; grade: number; correct_answer: string; options: Array<{ id: string; text: string }> }>
+
+  it('görünen her konunun videosu ve ders metni var', () => {
+    expect(shown.length).toBeGreaterThan(100)
+    expect(shown.filter((t) => !getTopicVideoId(t.name, t.id)).map((t) => t.id)).toEqual([])
+    expect(shown.filter((t) => !getTopicSummary(t.name, t.id)).map((t) => t.id)).toEqual([])
+  })
+  it('yeni sorular geçerli: 4 farklı seçenek, doğru cevap, kendi dersinin görünen konusu', () => {
+    const hidden = new Set(topics.filter((t) => t.unit.startsWith('arsiv-')).map((t) => t.id))
+    expect(questions.length).toBe(327)
+    expect(new Set(questions.map((q) => q.id)).size).toBe(questions.length)
+    expect(questions.filter((q) => new Set(q.options.map((o) => o.text)).size !== 4 || !q.options.some((o) => o.id === q.correct_answer) || !q.topic_id.startsWith(`${q.grade}-${q.subject_code}-`) || hidden.has(q.topic_id))).toEqual([])
+  })
+  it('hazır dosyalar aynı taşımayı uygular; seviye testi soruları kaldırılmaz', () => {
+    const moves = table('c_moves')
+    expect(moves.filter((m) => m[2] && m[1] in TOPICS && (TOPICS as Record<string, string | null>)[m[1]] !== m[2]).map((m) => m[1])).toEqual([])
+    expect(moves.filter((m) => m[4] === '0').map((m) => m[1]).sort()).toEqual([...OFF_CURRICULUM_IDS].sort())
+    expect(LEVEL_TEST_IDS.filter((id) => OFF_CURRICULUM_IDS.has(id))).toEqual([])
+    const [a, b] = withCorrectTopics([{ id: 'lgs-mat-004', grade: 8 }, { id: 'lgs-mat-007', grade: 8 }] as unknown as Question[])
+    expect([a.grade, b.grade, b.topicId]).toEqual([0, 7, '7-matematik-u10-t2'])
   })
 })

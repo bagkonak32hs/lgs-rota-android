@@ -543,7 +543,978 @@ export const TOPIC_SUMMARIES: Record<string, TopicSummary> = {
   'cultural exchange': { points: ['Discuss traditions, food, festivals from different countries.', 'Compare cultures: "In Turkey we celebrate…, whereas in Japan…"', 'Cultural respect: avoid stereotypes; focus on shared values.'] },
 }
 
-export function getTopicSummary(topicName: string): TopicSummary | null {
+/**
+ * Konu kimliğine bağlı özetler; ada göre eşleşen TOPIC_SUMMARIES listesinden önce gelir.
+ * İki sınıfta aynı adı taşıyan konular (ör. Besin Zinciri) karışmasın diye yeni özetler buraya eklenir.
+ */
+export const TOPIC_SUMMARIES_BY_TOPIC_ID: Record<string, TopicSummary> = {
+  '7-din-u1-t4': {
+    points: [
+      'Varlıklar âlemi görünen (insan, hayvan, bitki) ve görünmeyen (melek, cin, şeytan) varlıklardan oluşur.',
+      'Melekler nurdan yaratılmıştır; yemez, içmez, uyumaz ve Allah\'ın emirlerini eksiksiz yerine getirirler.',
+      'Dört büyük melek: Cebrail (vahiy getirir), Mikâil (tabiat olaylarıyla görevlidir), İsrafil (sûra üfler), Azrail (can alır).',
+      'Kirâmen Kâtibîn insanın yaptıklarını yazar, Hafaza melekleri insanı korur, Münker ve Nekir kabirde soru sorar.',
+    ],
+    tip: 'Nâs suresinde insanlardan ve cinlerden gelen kötü düşüncelere karşı Allah\'a sığınmak öğretilir.',
+  },
+  '7-din-u1-t5': {
+    points: [
+      'Dünya hayatı geçicidir ve bir imtihan yeridir; ahiret hayatı ise sonsuzdur.',
+      'Aşamalar: ölüm, kabir (berzah), kıyamet (İsrafil\'in sûra üflemesi), yeniden diriliş (ba\'s), mahşerde toplanma (haşr), hesap, mizan, cennet veya cehennem.',
+      'Amel defteri insanın dünyada yaptıklarının kaydıdır; mizan iyilik ve kötülüklerin tartılmasıdır.',
+      'Hesap gününde kimseye haksızlık yapılmaz, herkes yaptığının karşılığını görür.',
+    ],
+    tip: 'Sıralamayı aklında tut: ölüm → kabir → kıyamet → diriliş → mahşer → hesap ve mizan → cennet / cehennem.',
+  },
+  '7-din-u1-t6': {
+    points: [
+      'Her davranışının meleklerce kaydedildiğine inanan kişi, yalnızken de doğru davranmaya özen gösterir.',
+      'Ahirete inanan insan sorumluluk sahibi olur; kul hakkından ve haksızlıktan sakınır.',
+      'Ahiret inancı zorluklar ve kayıplar karşısında insana umut ve sabır verir.',
+      'İyiliğin karşılıksız kalmayacağını bilmek, insanı yardımlaşmaya ve iyilik yapmaya teşvik eder.',
+    ],
+    tip: 'Sorularda "inancın davranışa etkisi" istenir: verilen örnekteki davranışı (dürüstlük, sabır, yardımlaşma) bul.',
+  },
+  '7-din-u2-t1': {
+    points: [
+      'Hz. Muhammed\'e ilk vahiy 610 yılında Hira Mağarası\'nda, Alak suresinin ilk ayetleriyle ("Oku!") geldi.',
+      'İlk Müslümanlar: Hz. Hatice, Hz. Ali, Hz. Zeyd ve Hz. Ebu Bekir\'dir.',
+      'Yaklaşık üç yıl yakın çevreyi gizlice davetten sonra Safa Tepesi\'nde açık davet başladı.',
+      'Mekkeliler Müslümanlara baskı ve boykot uyguladı; bir grup Müslüman 615\'te Habeşistan\'a hicret etti.',
+      'Hz. Hatice ile Ebu Talib\'in vefat ettiği yıla Hüzün Yılı denir; ardından Taif yolculuğu ile İsra ve Miraç olayı yaşandı.',
+    ],
+    tip: 'Mekke döneminde daha çok iman ve ahlak konuları öne çıkar.',
+  },
+  '7-din-u2-t2': {
+    points: [
+      'Hicret, Müslümanların 622 yılında Mekke\'den Medine\'ye (o zamanki adıyla Yesrib) göç etmesidir.',
+      'Akabe Biatları ile Medineliler Hz. Muhammed\'i ve Müslümanları koruyacaklarına söz verdi.',
+      'Hz. Muhammed yola çıkarken yanındaki emanetleri sahiplerine vermesi için Hz. Ali\'yi görevlendirdi.',
+      'Yol arkadaşı Hz. Ebu Bekir\'di; Sevr Mağarası\'nda gizlendiler ve Kuba\'da ilk mescidi yaptılar.',
+    ],
+    tip: 'Hicret eden Mekkelilere muhacir, onlara kucak açan Medinelilere ensar denir. Hicret, hicri takvimin başlangıcı kabul edilmiştir.',
+  },
+  '7-din-u2-t4': {
+    points: [
+      'Mescid-i Nebi ibadet, eğitim ve danışma merkezi olarak yapıldı; Suffe\'de öğrenciler yetişti.',
+      'Muhacir ile ensar kardeş ilan edildi; Medine Sözleşmesi ile farklı inançtan topluluklar birlikte yaşama kuralları belirledi.',
+      'Bedir (624), Uhud (625) ve Hendek (627) savaşlarını Hudeybiye Barışı (628) ve Mekke\'nin Fethi (630) izledi.',
+      '632\'deki Veda Hutbesi\'nde can, mal ve onur dokunulmazlığı, eşitlik ve kadın hakları vurgulandı; Hz. Muhammed aynı yıl Medine\'de vefat etti.',
+    ],
+    tip: 'Nasr suresi Allah\'ın yardımını ve fethi, Kâfirun suresi inanç konusundaki kararlılığı anlatır.',
+  },
+  '7-din-u3-t5': {
+    points: [
+      'Kurban, Allah\'a yaklaşmak amacıyla Kurban Bayramı günlerinde belirli hayvanları usulüne uygun kesmektir.',
+      'Dinen zengin sayılan, akıllı ve ergenlik çağına ulaşmış Müslümanlar kurban keser.',
+      'Koyun ve keçi bir kişi için; sığır ve deve yedi kişiye kadar ortak kesilebilir.',
+      'Etin bir kısmı yoksullara, bir kısmı akraba ve komşulara verilir, bir kısmı eve ayrılır. Hayvana eziyet edilmez, çevre temiz tutulur.',
+    ],
+    tip: 'Adak kurbanı, bir dileğe bağlı olarak verilen söz üzerine kesilir. Kurbanda aslolan takva, yani Allah\'a saygıdır.',
+  },
+  '7-din-u3-t6': {
+    points: [
+      'Hacca gidenler dualarla uğurlanır, dönüşte karşılanır; hac dönüşünde zemzem ve hurma ikram edilir.',
+      'Kurban Bayramı\'nda bayramlaşma, büyükleri ziyaret ve et paylaşımı akrabalık ve komşuluk bağlarını güçlendirir.',
+      'Hac ve kurban; türkülerimize, ilahilerimize, atasözlerimize ve el sanatlarımıza da yansımıştır.',
+      'Osmanlı\'da her yıl Mekke ve Medine\'ye hediyeler götüren Surre Alayı düzenlenirdi.',
+    ],
+    tip: 'Bu gelenekler ibadetin kendisi değil, kültürümüzdeki yansımalarıdır.',
+  },
+  '7-din-u5-t1': {
+    points: [
+      'Din vahye dayanır; din anlayışı ise insanların dini anlama ve yorumlama biçimidir, bu yüzden farklılaşabilir.',
+      'Farklılığın sebepleri: insanın yapısı, kültür, coğrafya, toplumsal değişim ve metinlerin farklı anlaşılması.',
+      'İnançla ilgili (itikadi) yorumlar: Mâtürîdîlik ve Eş\'arîlik.',
+      'Fıkhi (amelî) yorumlar: Hanefilik, Şafiilik, Malikilik, Hanbelilik ve Caferilik.',
+    ],
+    tip: 'Yorum farklılıkları dinin özünde değil, anlaşılmasındadır; bir zenginlik ve kolaylık olarak görülür.',
+  },
+  '7-din-u5-t2': {
+    points: [
+      'Tasavvuf, kalbi kötü huylardan arındırıp güzel ahlaka ve Allah sevgisine ulaşmayı amaçlayan yoldur.',
+      'Yesevilik: Ahmet Yesevi, Divan-ı Hikmet. Mevlevilik: Mevlânâ, Mesnevi ve sema.',
+      'Kadirilik: Abdülkadir Geylani. Nakşibendilik: Bahaeddin Nakşibend.',
+      'Tasavvuf büyükleri hoşgörü, tevazu ve insan sevgisiyle Anadolu\'nun kültürünü derinden etkilemiştir.',
+    ],
+    tip: 'Öncü ile yorumu eşleştir: Yesevi–Yesevilik, Mevlânâ–Mevlevilik, Geylani–Kadirilik.',
+  },
+  '7-din-u5-t3': {
+    points: [
+      'Alevilik; Hz. Muhammed ve Ehl-i Beyt sevgisini, Hz. Ali\'ye bağlılığı esas alan İslam içindeki bir yorumdur.',
+      'Bektaşilik, Hacı Bektaş Veli\'nin görüşleri etrafında oluşmuştur; Makalat onun bilinen eseridir.',
+      'Cem, dedenin yönetiminde toplu yapılır; on iki hizmet görülür, semah dönülür, rızalık alınır.',
+      'Muharrem ayında oruç tutulur, ardından aşure paylaşılır. "Eline, beline, diline sahip ol" temel ahlak ilkesidir.',
+    ],
+    tip: 'Dört Kapı Kırk Makam: şeriat, tarikat, marifet, hakikat.',
+  },
+  '7-din-u6-t1': {
+    points: [
+      'Yahudilik: Peygamberi Hz. Musa, kutsal kitabı Tevrat (Tanah içinde Tora), ibadet yeri sinagog (havra), kutsal günü cumartesidir (Şabat).',
+      'Hristiyanlık: Hz. İsa etrafında gelişmiştir; kutsal kitabı İncil\'i de içeren Kitab-ı Mukaddes, ibadet yeri kilisedir.',
+      'Hristiyanlıkta pazar ayini, vaftiz ve Noel, Paskalya gibi bayramlar vardır; başlıca mezhepler Katoliklik, Ortodoksluk ve Protestanlıktır.',
+      'Yahudilik, Hristiyanlık ve İslam vahye dayanan (ilahi) dinler olarak anılır.',
+    ],
+    tip: 'Semboller: Yahudilikte Davut yıldızı ve menora, Hristiyanlıkta haç.',
+  },
+  '7-din-u6-t2': {
+    points: [
+      'Hinduizm Hindistan\'da doğmuştur; belirli bir kurucusu yoktur. Kutsal metinleri Vedalar, ibadet yeri tapınaktır (mandir).',
+      'Hinduizmde karma (yapılanların karşılığını görme) ve ruhun yeniden doğması inancı vardır; Ganj Nehri kutsal sayılır.',
+      'Budizm, Buda (Siddhartha Gautama) tarafından Hindistan\'da ortaya konmuştur; kutsal metinleri Tripitaka\'dır (Üç Sepet).',
+      'Budizmin amacı, istek ve bencilliği yenerek acıdan kurtulmak yani Nirvana\'ya ulaşmaktır.',
+    ],
+    tip: 'Tüm dinlerde ortak ahlak ilkeleri vardır: doğruluk, iyilik, öldürmemek, çalmamak.',
+  },
+  '7-fen-u3-t1': {
+    points: [
+      'Bir cisme kuvvet uygulandığında cisim kuvvet doğrultusunda yol alıyorsa fiziksel anlamda iş yapılmış olur.',
+      'Kuvvet veya alınan yol artarsa yapılan iş de artar. İş ve enerjinin birimi joule\'dür (J).',
+      'Duvarı itmek (yol yok) ya da çantayla yatay yolda yürümek (taşıma kuvveti yola dik) fiziksel iş değildir.',
+      'Enerji, iş yapabilme yeteneğidir; iş yapıldığında enerji aktarılır.',
+    ],
+    formula: 'İş = Kuvvet × Yol (W = F · x)',
+    tip: 'Kuvvet newton, yol metre alınırsa iş joule çıkar.',
+  },
+  '7-fen-u4-t1': {
+    points: [
+      'Element aynı cins atomlardan oluşan saf maddedir; demir (Fe), oksijen (O₂) gibi. Sembolle gösterilir.',
+      'Bileşik farklı cins atomların belirli oranda birleşmesiyle oluşan saf maddedir; su (H₂O), tuz (NaCl) gibi. Formülle gösterilir.',
+      'Bileşik, kendisini oluşturan elementlerin özelliklerini taşımaz ve ancak kimyasal yolla ayrıştırılır.',
+      'Molekül, iki ya da daha fazla atomun bağ yaparak oluşturduğu atom grubudur; aynı cins atomlardan da oluşabilir (O₂).',
+    ],
+    tip: 'Formülde element sembolünün sağ altındaki sayı, o elementin atom sayısını gösterir: CO₂ → 1 C, 2 O.',
+  },
+  '7-fen-u4-t5': {
+    points: [
+      'Atom, çekirdek ve çevresindeki elektronlardan oluşur. Çekirdekte proton (+) ve nötron (yüksüz) bulunur.',
+      'Elektronlar (−) çekirdeğin çevresinde katmanlarda hareket eder; kütleleri proton ve nötrona göre çok küçüktür.',
+      'Nötr atomda proton sayısı elektron sayısına eşittir. Proton sayısı atomun türünü belirler (atom numarası).',
+      'Atom fikri zamanla gelişti: Dalton (içi dolu küre), Thomson (üzümlü kek), Rutherford (çekirdekli atom), Bohr (katmanlar), elektron bulutu modeli.',
+    ],
+    formula: 'Kütle numarası = proton sayısı + nötron sayısı',
+    tip: 'Atomun kütlesinin neredeyse tamamı çekirdekte toplanır, hacminin çoğu ise boşluktur.',
+  },
+  '7-fen-u4-t6': {
+    points: [
+      'Periyodik tabloda elementler artan atom numarasına göre dizilir; yatay sıralara periyot, düşey sütunlara grup denir.',
+      'İlk 18: H, He, Li, Be, B, C, N, O, F, Ne, Na, Mg, Al, Si, P, S, Cl, Ar.',
+      'Sembolde ilk harf büyük, varsa ikinci harf küçüktür: Na (sodyum), Mg (magnezyum), Al (alüminyum), Si (silisyum).',
+      'Sıra ipuçları: K potasyum, Fe demir, Cu bakır, Ag gümüş, Au altındır; bunlar ilk 18 içinde değildir.',
+    ],
+    tip: 'Karışanlar: N azot, Na sodyum; P fosfor, K potasyum; C karbon, Cl klor.',
+  },
+  '7-fen-u5-t4': {
+    points: [
+      'İnce kenarlı (yakınsak) mercek ortası kalın, kenarları incedir; paralel ışınları odakta toplar.',
+      'Kalın kenarlı (ıraksak) mercek ortası ince, kenarları kalındır; paralel ışınları dağıtır.',
+      'Hipermetrop (yakını net görememe) ince kenarlı, miyop (uzağı net görememe) kalın kenarlı mercekle düzeltilir.',
+      'Mercekler büyüteç, gözlük, mikroskop, teleskop, fotoğraf makinesi ve projeksiyonda kullanılır.',
+    ],
+    tip: 'Ormana atılan cam şişe ince kenarlı mercek gibi ışığı toplayıp yangına yol açabilir.',
+  },
+  '7-fen-u6-t5': {
+    points: [
+      'Yıldızlar, kendi ışığını üreten çok sıcak gaz küreleridir. Rengi sıcaklığını gösterir: mavi en sıcak, kırmızı en soğuk.',
+      'Yıldızlar bulutsularda (nebula) doğar; kütlesine göre beyaz cüce, nötron yıldızı ya da kara deliğe dönüşebilir.',
+      'Galaksi, yıldızların ve gaz-toz bulutlarının oluşturduğu dev topluluktur. Güneş Sistemi Samanyolu Galaksisi\'ndedir.',
+      'Işık yılı, ışığın bir yılda aldığı yoldur; zaman değil uzaklık birimidir.',
+    ],
+    tip: 'Küçükten büyüğe: gezegen → yıldız → yıldız sistemi → galaksi → evren.',
+  },
+  '7-fen-u6-t6': {
+    points: [
+      'Uzay kirliliği; görevi biten uydular, roket parçaları ve çarpışma artıklarının yörüngede kalmasıyla oluşur.',
+      'Uzay çöpleri çok hızlı hareket ettiğinden çalışan uydulara ve uzay istasyonlarına zarar verebilir.',
+      'Teleskop, uzaktaki gök cisimlerini gözlemlemeye yarar. Mercekli (kırılmalı) ve aynalı (yansıtmalı) türleri vardır.',
+      'Gözlemevleri şehir ışıklarından ve nemden uzak, yüksek yerlere kurulur; çünkü ışık kirliliği gözlemi zorlaştırır.',
+    ],
+    tip: 'Hubble ve James Webb gibi uzay teleskopları atmosferin bozucu etkisinden kurtulmak için uzaydadır.',
+  },
+  '7-fen-u7-t1': {
+    points: [
+      'Yol: ağız → yutak → yemek borusu → mide → ince bağırsak → kalın bağırsak → anüs.',
+      'Mekanik (fiziksel) sindirim besini küçültür: çiğneme, mide kasılması, safranın yağları parçalaması.',
+      'Kimyasal sindirim enzimlerle olur: karbonhidrat ağızda, protein midede, yağ ince bağırsakta başlar.',
+      'Besinler ince bağırsaktaki villuslardan kana ve lenfe geçer; suyun geri emilimi kalın bağırsakta yapılır.',
+    ],
+    tip: 'Karaciğer (safra) ve pankreas (enzim) yardımcı organlardır; besin bu organların içinden geçmez.',
+  },
+  '7-fen-u7-t2': {
+    points: [
+      'Kalp dört odacıklıdır: üstte kulakçıklar, altta karıncıklar. Sağ tarafta kirli, sol tarafta temiz kan bulunur.',
+      'Atardamar kanı kalpten götürür, toplardamar kalbe getirir, kılcal damarlar hücrelerle madde alışverişi yapar.',
+      'Küçük dolaşım kalp–akciğer arasında kanı temizler; büyük dolaşım kalp–vücut arasında oksijen ve besin taşır.',
+      'Alyuvar oksijen taşır, akyuvar savunma yapar, kan pulcukları pıhtılaşmayı sağlar.',
+    ],
+    tip: 'Akciğer atardamarı kirli, akciğer toplardamarı temiz kan taşır. 0 grubu genel verici, AB grubu genel alıcıdır.',
+  },
+  '7-fen-u7-t3': {
+    points: [
+      'Yol: burun → yutak → gırtlak → soluk borusu → bronş → bronşçuk → alveol.',
+      'Burun havayı ısıtır, nemlendirir ve süzer. Gaz alışverişi alveollerle kılcal damarlar arasında olur.',
+      'Soluk alırken diyafram kasılıp düzleşir, göğüs boşluğu genişler, akciğer içi basınç azalır.',
+      'Soluk verirken diyafram gevşeyip kubbeleşir, göğüs boşluğu daralır.',
+    ],
+    tip: 'Alveolden kana oksijen, kandan alveole karbondioksit geçer.',
+  },
+  '7-fen-u7-t4': {
+    points: [
+      'Boşaltım, hücrelerde oluşan zararlı atıkların vücuttan uzaklaştırılmasıdır.',
+      'İdrarın yolu: böbrek → üreter (idrar borusu) → idrar kesesi → üretra (idrar kanalı).',
+      'Böbreğin süzme birimi nefrondur; kan burada süzülür, yararlı maddeler geri emilir.',
+      'Akciğer karbondioksit ve su buharı, deri ter, karaciğer zararlı maddeleri dönüştürerek boşaltıma katkı sağlar.',
+    ],
+    tip: 'Böbrek sağlığı için yeterli su iç, tuzu azalt. Böbrekleri çalışmayan hastalara diyaliz uygulanır.',
+  },
+  '7-fen-u7-t5': {
+    points: [
+      'Organ bağışı, kişinin organ veya dokularının tedavi amacıyla başkasına nakledilmesine kendi iradesiyle izin vermesidir.',
+      'Ülkemizde 18 yaşını doldurmuş ve akli dengesi yerinde olan herkes bağışçı olabilir.',
+      'Kalp, akciğer, karaciğer, böbrek, pankreas ve ince bağırsak ile kornea, kemik iliği gibi dokular nakledilebilir.',
+      'Dengeli beslenme, düzenli egzersiz, yeterli uyku ve sigaradan uzak durmak sistemleri korur.',
+    ],
+    tip: 'Böbreğin biri ve karaciğerin bir bölümü canlı vericiden de alınabilir.',
+  },
+  '7-fen-u8-t1': {
+    points: [
+      'Pozitif (+) ve negatif (−) olmak üzere iki tür elektrik yükü vardır.',
+      'Aynı cins yükler birbirini iter, zıt cins yükler birbirini çeker.',
+      'Nötr cisimde pozitif ve negatif yük sayısı eşittir; yüksüz demek değildir.',
+      'Elektron alan cisim negatif, elektron veren cisim pozitif yüklenir. Protonlar cisimden cisme geçmez.',
+    ],
+    tip: 'Yüklü bir cisim nötr bir cismi de çeker.',
+  },
+  '7-fen-u8-t2': {
+    points: [
+      'Sürtünme ile elektriklenme: iki cisim birbirine sürtülür, elektron alan negatif, veren pozitif olur; yükler zıttır.',
+      'Dokunma ile elektriklenme: yüklü cisim nötr cisme dokunur, ikisi de aynı cins yükle yüklenir.',
+      'Etki ile elektriklenme: yüklü cisim yaklaştırıldığında, dokunmadan nötr cisimdeki yükler ayrışır.',
+      'Şimşek, yıldırım, taranan saçın kabarması ve kazak çıkarırken duyulan çıtırtı bu olayın örnekleridir.',
+    ],
+    tip: 'Ebonit çubuk yün kumaşa sürtülünce negatif, cam çubuk ipek kumaşa sürtülünce pozitif yüklenir.',
+  },
+  '7-fen-u9-t1': {
+    points: [
+      'Üreticiler (bitkiler, algler) kendi besinini üretir; tüketiciler besinini diğer canlılardan alır.',
+      'Besin zinciri üretici ile başlar: ot → çekirge → kurbağa → yılan → kartal. Ok, enerjinin gittiği yönü gösterir.',
+      'Bir basamaktan diğerine enerjinin yaklaşık %10\'u aktarılır; üst basamaklara çıkıldıkça enerji azalır.',
+      'Ayrıştırıcılar (bakteri ve mantarlar) ölü canlıları parçalar, her basamakta görev yapar.',
+    ],
+    tip: 'Zincirdeki bir türün azalması; besinini artırır, onunla beslenenleri azaltır.',
+  },
+  '7-fen-u9-t2': {
+    points: [
+      'Su ayak izi, bir kişinin ya da ürünün doğrudan ve dolaylı kullandığı toplam tatlı su miktarıdır.',
+      'Mavi: yer altı ve yer üstü suları, yeşil: yağmur suyu, gri: kirlenen suyu temizlemek için gereken su.',
+      'Et, pamuk ve kâğıt gibi ürünlerin üretiminde çok su harcanır; israfı azaltmak su ayak izini küçültür.',
+      'Damla sulama, muslukları kapatmak, dolu makine çalıştırmak ve geri dönüşüm tasarruf sağlar.',
+    ],
+    tip: 'Yenilenebilir kaynaklar (güneş, rüzgâr, jeotermal, hidroelektrik) çevreye daha az zarar verir.',
+  },
+  '7-ingilizce-u8-t1': {
+    points: [
+      'School subjects and places: maths, science, library, laboratory, gym, canteen.',
+      'Simple present for routines: "Our lessons start at nine. She doesn\'t walk to school."',
+      'Frequency adverbs: always, usually, often, sometimes, never → before the main verb.',
+      'Likes: "I enjoy playing chess in the chess club."',
+    ],
+    tip: 'Frequency adverbs come after "be": "He is always on time."',
+  },
+  '7-ingilizce-u9-t1': {
+    points: [
+      'Classroom objects: board, desk, notebook, ruler, pencil case, projector.',
+      'Classroom language: "May I come in?", "Can you repeat that, please?", "How do you spell it?"',
+      'Rules: "You must listen to your teacher. You mustn\'t shout."',
+      'There is + singular, there are + plural: "There are two maps on the wall."',
+    ],
+    tip: '"Can I borrow your pen?" = ödünç almak; "Can you lend me your pen?" = ödünç vermek.',
+  },
+  '7-ingilizce-u10-t1': {
+    points: [
+      'Healthy habits: eat balanced meals, get enough sleep, do exercise, drink water.',
+      'Health problems: "I have a headache / a sore throat / a stomachache."',
+      'Advice with should: "You should see a doctor. You shouldn\'t eat junk food."',
+      'Feelings: happy, stressed, tired, proud, worried.',
+    ],
+    tip: 'should + verb (yalın hâl): "She should rest", "should rests" yanlıştır.',
+  },
+  '7-ingilizce-u11-t1': {
+    points: [
+      'Family members: aunt, uncle, cousin, nephew, niece, grandparents.',
+      'Rooms and furniture: kitchen, living room, armchair, cupboard, shelf.',
+      'Household chores: do the dishes, make the bed, set the table, take out the rubbish.',
+      'Present continuous for now: "My father is cooking dinner at the moment."',
+    ],
+    tip: 'Possessive \'s: "Ali\'s sister" = Ali\'nin kız kardeşi.',
+  },
+  '7-ingilizce-u12-t1': {
+    points: [
+      'Places: post office, bakery, pharmacy, bus station, city hall, museum.',
+      'Prepositions of place: next to, between, opposite, behind, in front of.',
+      'Comparing: "The city is more crowded than the village." "This street is quieter."',
+      'Polite requests: "Excuse me, is there a bank near here?"',
+    ],
+    tip: 'Short adjectives take -er (bigger), long adjectives take more (more modern).',
+  },
+  '7-ingilizce-u4-t1': {
+    points: [
+      'Countries, nationalities and languages: Japan – Japanese, Spain – Spanish.',
+      'Festivals and traditions: celebrate, costume, parade, traditional dance, local food.',
+      'Past simple: "We visited Mardin last summer. They ate local dishes."',
+      'Superlatives: "It is the oldest city in the region."',
+    ],
+    tip: 'Past simple questions use did + yalın fiil: "Did you see the parade?"',
+  },
+  '7-matematik-u6-t4': {
+    points: [
+      'Algoritma, bir problemi çözmek için sırayla izlenen, sonlu sayıda açık adımdır.',
+      'Akış şemasında başla/bitir elips, giriş-çıkış paralelkenar, işlem dikdörtgen, karar eşkenar dörtgenle gösterilir.',
+      'Bir iddianın her zaman doğru olduğunu göstermek için genel bir gerekçe (ispat) gerekir; birkaç örnek yetmez.',
+      'Bir iddianın yanlış olduğunu göstermek için tek bir karşıt örnek yeterlidir.',
+    ],
+    formula: 'Çift sayı: 2n | Tek sayı: 2n + 1 | Ardışık sayılar: n, n + 1, n + 2',
+    tip: 'İki tek sayının toplamı çifttir: (2a + 1) + (2b + 1) = 2(a + b + 1).',
+  },
+  '7-matematik-u7-t4': {
+    points: [
+      'Yansıma, bir şeklin simetri doğrusuna göre ayna görüntüsünün alınmasıdır.',
+      'Bir nokta ile görüntüsünün simetri doğrusuna uzaklıkları eşittir; bu iki noktayı birleştiren doğru parçası simetri doğrusuna diktir.',
+      'Şeklin kenar uzunlukları, açıları ve alanı değişmez; şekil ile görüntüsü eştir. Yalnız yönü ters döner.',
+      'Simetri doğrusu üzerindeki noktaların görüntüsü kendisidir.',
+    ],
+    tip: 'Kareli kâğıtta noktaların doğruya uzaklığını birim birim say, karşı tarafta aynı sayıda ilerle.',
+  },
+  '7-matematik-u7-t6': {
+    points: [
+      'Orta dikme, bir doğru parçasını orta noktasından dik kesen doğrudur.',
+      'Orta dikme üzerindeki her nokta doğru parçasının uçlarına eşit uzaklıktadır.',
+      'Açıortay, bir açıyı iki eş açıya ayıran ışındır; üzerindeki her nokta açının kollarına eşit uzaklıktadır.',
+      'Orta dikme için pergel, doğru parçasının yarısından fazla açılır; iki uçtan yaylar çizilip kesişimler birleştirilir.',
+    ],
+    tip: 'İki yere eşit uzaklıkta nokta aranıyorsa orta dikme, iki yola eşit uzaklıkta nokta aranıyorsa açıortay düşün.',
+  },
+  '7-matematik-u8-t4': {
+    points: [
+      'Kategorik veri gruplara ayrılan veridir: göz rengi, sevilen spor. Nicel veri sayısaldır.',
+      'Nicel veri ikiye ayrılır: sayılarak elde edilen kesikli (kardeş sayısı), ölçülerek elde edilen sürekli (boy, sıcaklık).',
+      'Kategorik veri sütun veya daire grafiğiyle gösterilir; zamanla değişim için çizgi grafiği kullanılır.',
+      'Sürekli veri eşit aralıklı gruplara ayrılıp histogramla gösterilir; histogramda sütunlar bitişiktir.',
+    ],
+    formula: 'Daire grafiğinde açı = (veri / toplam) × 360°',
+    tip: 'Ölçüyorsan sürekli, sayıyorsan kesikli veridir.',
+  },
+  '7-matematik-u9-t1': {
+    points: [
+      'Bir cismin önden, üstten, sağdan ve soldan görünümleri iki boyutlu çizimlerdir.',
+      'Eş küplerle oluşan yapıda önden görünümde her sütunun yüksekliği, o sütundaki en yüksek kule kadardır.',
+      'Üstten görünüm, yapının zemine oturduğu kareleri gösterir; yüksekliği göstermez.',
+      'Aynı görünümlere sahip farklı yapılar olabilir; küp sayısı için bütün görünümler birlikte incelenir.',
+    ],
+    tip: 'Üstten görünümdeki karelere kule yüksekliklerini yaz, toplamı küp sayısını verir.',
+  },
+  '7-matematik-u9-t2': {
+    points: [
+      'Dikdörtgenler prizmasının 6 yüzü, 12 ayrıtı, 8 köşesi vardır; karşılıklı yüzler eştir.',
+      'Yüzey alanı, açınımındaki altı dikdörtgenin alanları toplamıdır.',
+      'Küpün altı yüzü de eş karelerden oluşur.',
+      'Üstü açık kutularda üst yüzün alanı toplama katılmaz.',
+    ],
+    formula: 'Prizma: 2(ab + ac + bc) | Küp: 6a²',
+    tip: 'Boyama ve kaplama soruları yüzey alanı, doldurma soruları hacim sorusudur.',
+  },
+  '7-matematik-u9-t3': {
+    points: [
+      'Hacim, bir cismin uzayda kapladığı yerdir; birim küp sayısıyla ölçülür.',
+      'Hacim birimleri biner büyür: 1 m³ = 1000 dm³, 1 dm³ = 1000 cm³, 1 cm³ = 1000 mm³.',
+      'Sıvı ölçüleriyle ilişkisi: 1 dm³ = 1 L, 1 cm³ = 1 mL, 1 m³ = 1000 L.',
+      'Hacim hesaplanırken bütün ayrıtlar aynı birime çevrilir.',
+    ],
+    formula: 'Prizma: V = a · b · c | Küp: V = a³',
+    tip: 'Küpün ayrıtı 2 katına çıkarsa hacmi 8 katına çıkar.',
+  },
+  '7-matematik-u10-t1': {
+    points: [
+      'Eşkenar dörtgenin köşegenleri dik kesişir ve birbirini ortalar; alanı köşegenler çarpımının yarısıdır.',
+      'Eşkenar dörtgen aynı zamanda paralelkenardır; alanı taban × yükseklik ile de bulunur.',
+      'Yamukta yalnızca iki kenar paraleldir; bunlara alt ve üst taban denir.',
+      'Yamuğun alanı, tabanların toplamı ile yüksekliğin çarpımının yarısıdır.',
+    ],
+    formula: 'Eşkenar dörtgen: (e · f) / 2 = a · h | Yamuk: ((a + c) · h) / 2',
+    tip: 'Yükseklik her zaman tabana diktir; eğik kenarı yükseklik sanma.',
+  },
+  '7-matematik-u10-t2': {
+    points: [
+      'Dairenin alanı, yarıçapın karesi ile π\'nin çarpımıdır.',
+      'Daire dilimi, iki yarıçap ile bir yay arasında kalan bölgedir.',
+      'Dilimin alanı, merkez açısının 360°\'ye oranı kadardır: 90° → çeyrek, 180° → yarım daire.',
+      'Halka alanı, büyük dairenin alanından küçük dairenin alanı çıkarılarak bulunur.',
+    ],
+    formula: 'Daire: πr² | Dilim: πr² · (α / 360°)',
+    tip: 'Soruda çap verilmişse önce ikiye böl. Yarıçap 2 katına çıkarsa alan 4 katına çıkar.',
+  },
+  '7-sosyal-u1-t4': {
+    points: [
+      'Özel gereksinimli bireyler, engel ya da farklılıkları nedeniyle ek desteğe ihtiyaç duyan kişilerdir.',
+      'Fırsat eşitliği, herkesin eğitim, sağlık, iş ve ulaşım gibi haklardan engelsiz yararlanabilmesidir.',
+      'Rampa, asansör, sesli trafik ışığı, hissedilebilir yüzey ve işaret dili tercümesi erişilebilirliği sağlar.',
+      'Ön yargı ve dışlama birlikte yaşamayı zedeler; empati, saygı ve iş birliği güçlendirir.',
+    ],
+    tip: 'Amaç acımak değil, engelleri kaldırıp toplumsal yaşama eşit katılımı sağlamaktır.',
+  },
+  '7-sosyal-u1-t5': {
+    points: [
+      'Millî meseleler; bağımsızlık, vatan bütünlüğü, millî birlik gibi toplumun tamamını ilgilendiren konulardır.',
+      'Türk toplumu Çanakkale\'de, Millî Mücadele\'de ve 15 Temmuz 2016 gecesinde ortak bir duruş göstermiştir.',
+      'Tekâlif-i Milliye\'de halk elindeki yiyecek, giyecek ve araçları ordusuyla paylaşmıştır.',
+      'Afetlerde kurulan yardım köprüleri de dayanışmanın ve birlik ruhunun örneğidir.',
+    ],
+    tip: 'Ortak değerler: vatanseverlik, dayanışma, fedakârlık, bağımsızlık.',
+  },
+  '7-sosyal-u2-t3': {
+    points: [
+      'Osmanlı, 1299 dolaylarında Söğüt ve çevresinde bir uç beyliği olarak kuruldu; sınırlarını Rumeli\'ye doğru genişletti.',
+      'İskân politikası: fethedilen yerlere Türkmen aileleri yerleştirilerek bölgenin Türkleşmesi ve kalıcılık sağlandı.',
+      'İstimâlet (hoşgörü) politikası: halkın dinine, diline ve malına dokunulmadı, adil vergi alındı.',
+      '1453\'te İstanbul\'un fethiyle Osmanlı cihan devleti hâline geldi; Yavuz ve Kanuni dönemlerinde üç kıtaya yayıldı.',
+    ],
+    tip: 'Tımar sistemi: devlet hazineden para harcamadan asker yetiştirdi, üretimin sürekliliğini sağladı.',
+  },
+  '7-sosyal-u2-t5': {
+    points: [
+      'Coğrafi Keşifler, Rönesans, Reform ve Sanayi İnkılabı Avrupa\'yı güçlendirdi; Osmanlı yenilik yapma gereği duydu.',
+      'Lale Devri\'nde (1718–1730) ilk Türk matbaası kuruldu, Avrupa\'ya elçiler gönderildi.',
+      'III. Selim Nizam-ı Cedit ordusunu kurdu; II. Mahmut Yeniçeri Ocağı\'nı kaldırdı (1826), Takvim-i Vekayi\'yi çıkardı.',
+      '1839 Tanzimat ve 1856 Islahat fermanlarını, 1876\'da Kanun-i Esasi ve I. Meşrutiyet izledi.',
+    ],
+    tip: 'Kanun-i Esasi ilk anayasadır; halk ilk kez padişahın yanında yönetime katılmıştır.',
+  },
+  '7-sosyal-u4-t1': {
+    points: [
+      'Üretim mal ve hizmet ortaya koymak, dağıtım bunları tüketiciye ulaştırmak, tüketim ise ihtiyaç için kullanmaktır.',
+      'Üretimin temel unsurları doğal kaynak, emek, sermaye ve girişimcidir.',
+      'Ekonomik faaliyetler: birincil (tarım, madencilik), ikincil (sanayi), üçüncül (hizmet) olarak gruplanır.',
+      'Üretim, dağıtım ve tüketimden birinde aksama olursa diğerleri de etkilenir.',
+    ],
+    tip: 'Örnek zincir: buğday tarlası → un fabrikası → fırın → sofra.',
+  },
+  '7-sosyal-u4-t4': {
+    points: [
+      'Kalkınma; üretim, eğitim, sağlık ve teknolojide ilerleyerek yaşam düzeyinin yükselmesidir.',
+      '1923\'te İzmir İktisat Kongresi toplandı; Cumhuriyet\'in ilk yıllarında şeker ve dokuma fabrikaları, demir yolları yapıldı.',
+      'Günümüzde savunma sanayii, yerli otomobil, uzay ve enerji projeleri millî kalkınma hamlelerine örnektir.',
+      'GAP gibi bölgesel projeler sulama ve enerji ile üretimi artırmayı amaçlar.',
+    ],
+    tip: 'Yerli ve millî üretim dışa bağımlılığı azaltır, istihdamı artırır.',
+  },
+  '7-sosyal-u5-t2': {
+    points: [
+      '1808 Sened-i İttifak padişahın yetkilerinin sınırlandığı ilk belgelerdendir; 1876\'da Kanun-i Esasi ilan edildi.',
+      '23 Nisan 1920\'de TBMM açıldı, 29 Ekim 1923\'te Cumhuriyet ilan edildi.',
+      'Kadınlar 1930\'da belediye, 1934\'te milletvekili seçme ve seçilme hakkı kazandı.',
+      '1946\'da ilk çok partili genel seçim yapıldı, 1950\'de iktidar seçimle el değiştirdi.',
+    ],
+    tip: 'Millî egemenlik: "Egemenlik kayıtsız şartsız milletindir."',
+  },
+  '7-sosyal-u5-t4': {
+    points: [
+      'Anayasa\'nın 2. maddesine göre Türkiye Cumhuriyeti demokratik, laik ve sosyal bir hukuk devletidir.',
+      'Hukuk devleti: herkes ve devletin kendisi yasalara bağlıdır.',
+      'Sosyal devlet: vatandaşının eğitim, sağlık ve sosyal güvenlik ihtiyacını gözetir.',
+      'Laik devlet: din ve vicdan özgürlüğünü güvence altına alır, bütün inançlara eşit uzaklıktadır.',
+    ],
+    tip: 'Ücretsiz ders kitabı ve yaşlı aylığı → sosyal devlet; yargı yolunun açık olması → hukuk devleti.',
+  },
+  '7-sosyal-u5-t5': {
+    points: [
+      'Yasama yetkisi TBMM\'dedir; yasa yapar, değiştirir ve kaldırır. 600 milletvekili beş yıl için seçilir.',
+      'Yürütme yetkisi Cumhurbaşkanına aittir; bakanları atar, yasaları uygular.',
+      'Yargı yetkisini bağımsız ve tarafsız mahkemeler millet adına kullanır.',
+      'İllerde vali, ilçelerde kaymakam merkezî yönetimi; belediye başkanı ve muhtar yerel yönetimi temsil eder.',
+    ],
+    tip: 'Güçler ayrılığı, yetkinin tek elde toplanmasını önler. Vali atanır, belediye başkanı seçilir.',
+  },
+  '7-sosyal-u5-t6': {
+    points: [
+      'Demokrasinin işlemesini zorlaştıran sorunlar: seçimlere ilgisizlik, ön yargı, ayrımcılık, bilgi kirliliği, düşünceye saygısızlık.',
+      'Demokrasi dışı müdahaleler (darbeler) millî iradeyi ve hak ve özgürlükleri ortadan kaldırır.',
+      'Çözüm; eğitim, hukukun üstünlüğü, farklı görüşlere saygı ve etkin katılımla sağlanır.',
+      'Vatandaş dilekçe, sivil toplum kuruluşu ve oy yoluyla yönetime katılır.',
+    ],
+    tip: 'Çoğunluğun yönetimi, azınlıkta kalanların haklarının yok sayılması demek değildir.',
+  },
+  '7-sosyal-u6-t3': {
+    points: [
+      'İklim değişikliği, göç, terör, salgın, açlık ve su kıtlığı birçok ülkeyi ilgilendiren sorunlardır.',
+      'Türkiye; AFAD, Kızılay ve TİKA aracılığıyla başka ülkelere insani yardım ve kalkınma desteği verir.',
+      'Türkiye BM, NATO, Türk Devletleri Teşkilatı ve İslam İşbirliği Teşkilatı üyesidir; arabuluculuk çalışmaları yürütür.',
+      'Coğrafi konumu Türkiye\'ye enerji, ticaret ve göç yollarında önemli bir rol kazandırır.',
+    ],
+    tip: 'Küresel sorunlar tek bir ülkenin çabasıyla değil, uluslararası iş birliğiyle çözülür.',
+  },
+  '7-sosyal-u8-t1': {
+    points: [
+      'Yapay zekâ, robotik, biyoteknoloji ve uzay teknolojileri geleceğin yaşamını ve mesleklerini değiştiriyor.',
+      'Yeni teknolojiler bazı meslekleri azaltırken veri uzmanlığı, siber güvenlik gibi yeni meslekler doğurur.',
+      'Teknoloji sağlık ve iletişimi kolaylaştırır; gizlilik, bağımlılık ve bilgi kirliliği gibi riskler de getirir.',
+      'Geleceğe hazırlanmak için merak, eleştirel düşünme ve sürekli öğrenme önemlidir.',
+    ],
+    tip: 'Bir teknolojiyi değerlendirirken hem yararını hem olası zararını düşün.',
+  },
+  '7-sosyal-u8-t2': {
+    points: [
+      'Tarih geçmişteki olayları belgelerle, coğrafya insan ve çevre ilişkisini inceler.',
+      'Sosyoloji toplumu, psikoloji insan davranışlarını, antropoloji insanı ve kültürleri, arkeoloji kalıntıları araştırır.',
+      'Ekonomi üretim ve tüketimi, siyaset bilimi yönetimi, hukuk toplum kurallarını konu edinir.',
+      'Bir olay birden çok sosyal bilimin ortak çalışmasıyla daha iyi anlaşılır.',
+    ],
+    tip: 'Örnek: göçün nedenini sosyoloji, yönünü coğrafya, geçmişini tarih inceler.',
+  },
+  '7-sosyal-u8-t3': {
+    points: [
+      'Basamaklar: problemi belirleme → bilgi toplama → çözüm önerileri üretme → uygulama → değerlendirme.',
+      'Problem açık yazılır; anket, görüşme ve gözlemle güvenilir kanıt toplanır.',
+      'Öneriler uygulanabilirlik, maliyet ve toplumsal yarar açısından karşılaştırılır.',
+      'Sivil toplum kuruluşları, belediyeler ve okullar çözümde iş birliği yapabilir.',
+    ],
+    tip: 'Bilgi toplamadan çözüm seçmek en sık yapılan hatadır.',
+  },
+  '7-turkce-u2-t4': {
+    points: [
+      'Açık ifadede anlatılmak istenen doğrudan söylenir: "Bu kitabı beğenmedim."',
+      'Örtük ifadede anlam sezdirilir: "Kitabı yarıda bıraktım." (beğenmediği anlaşılır)',
+      '"de, bile, yine, artık, sadece" gibi sözcükler örtük anlam taşır: "Bu yıl da kazandı." → daha önce de kazanmıştır.',
+      'Örtük anlam, cümledeki ipuçlarından çıkarılır; cümlede olmayan bilgi eklenmez.',
+    ],
+    tip: 'Kendine sor: "Bu cümle doğruysa başka ne kesin olarak doğrudur?"',
+  },
+  '7-turkce-u3-t5': {
+    points: [
+      'Özetleme, metnin ana düşüncesini ve önemli noktalarını kendi cümlelerimizle kısaca anlatmaktır.',
+      'Özette örnekler, tekrarlar ve ayrıntılar yer almaz; kişisel yorum eklenmez, olay sırası korunur.',
+      'Metin yapıları: olay sıralama, neden-sonuç, karşılaştırma, problem-çözüm, tanımlama.',
+      '"Önce, sonra" sıralamayı; "bu yüzden" neden-sonucu; "oysa, ise" karşılaştırmayı gösterir.',
+    ],
+    tip: 'İyi özet ölçütü: metni okumayan biri, özeti okuyunca konuyu ve ana düşünceyi anlayabilmelidir.',
+  },
+  '7-turkce-u3-t6': {
+    points: [
+      'Geçiş ve bağlantı ifadeleri cümle ve paragrafları anlamca birbirine bağlar.',
+      'Ekleme: ayrıca, üstelik, bunun yanında. Karşıtlık: ama, ancak, oysa, buna karşın.',
+      'Neden-sonuç: çünkü, bu nedenle, dolayısıyla. Örnekleme: örneğin, söz gelimi.',
+      'Özetleme: kısacası, sonuç olarak, özetle. Zaman: önce, ardından, sonunda.',
+    ],
+    tip: 'Boşluğa ifade seçerken önceki ve sonraki cümlenin ilişkisini bul: ekleme mi, karşıtlık mı, sonuç mu?',
+  },
+  '7-turkce-u7-t1': {
+    points: [
+      'İletişimin ögeleri: gönderici, alıcı, ileti, kanal, dönüt ve ortam.',
+      'Medya okuryazarlığı; iletinin kim tarafından, hangi amaçla ve hangi kaynağa dayanarak hazırlandığını sorgulamaktır.',
+      'Güvenilir haber kaynak gösterir, tarihi bellidir ve başka kaynaklarla doğrulanabilir.',
+      'Kişisel verileri paylaşmamak ve başkasının görüntüsünü izinsiz yayımlamamak bir hak ve sorumluluktur.',
+    ],
+    tip: 'Olgu kanıtlanabilir bilgidir; görüş kişiden kişiye değişir. Reklam ve haberi karıştırma.',
+  },
+  '8-din-u2-t3': {
+    points: [
+      'Hz. Muhammed, peygamberliğinden önce de doğruluğuyla tanınmış, kendisine "Muhammedü\'l-Emin" (güvenilir) denmiştir.',
+      'Merhametli ve affediciydi; Mekke\'nin Fethi\'nde kendisine kötülük edenleri bağışladı.',
+      'İstişareye (danışmaya) önem verir, işlerini arkadaşlarına danışarak yapardı.',
+      'Cesaretli ve kararlıydı, hakkı gözetir, insanlara eşit ve adil davranırdı; "Kolaylaştırınız, zorlaştırmayınız." buyurmuştur.',
+    ],
+    tip: 'Kureyş suresinde Allah\'ın verdiği güven ve nimetlere karşı yalnız O\'na kulluk etmek öğütlenir.',
+  },
+  '8-din-u3-t2': {
+    points: [
+      'Din, Allah\'ın peygamberler aracılığıyla bildirdiği, insanı iyiye ve güzele yönelten ilahi kurallar bütünüdür.',
+      'Din bireye yaşamının anlamını gösterir; güven, umut ve sorumluluk duygusu kazandırır.',
+      'Din toplumda birlik, yardımlaşma ve adaleti güçlendirir; bayramlar ve toplu ibadetler kaynaştırır.',
+      'Hurafe, dinde yeri olmayan batıl inançtır; din doğru kaynaklardan (Kur\'an ve sünnet) öğrenilmelidir.',
+    ],
+    tip: 'Soruda bireysel yarar (huzur, umut) ile toplumsal yararı (dayanışma, barış) ayırt et.',
+  },
+  '8-din-u4-t3': {
+    points: [
+      'İslam\'ın temel gayesi insanın dünya ve ahiret mutluluğudur; bunun için beş temel değer korunur.',
+      'Canın korunması: insan hayatı dokunulmazdır. Neslin korunması: aile kurumu ve çocuğun hakları gözetilir.',
+      'Aklın korunması: içki ve uyuşturucu yasaktır, ilim öğütlenir. Malın korunması: hırsızlık, rüşvet ve faiz yasaktır.',
+      'Dinin korunması: herkes inancını özgürce öğrenir ve yaşar; dinde zorlama yoktur.',
+    ],
+    tip: 'Beş değer: can, nesil, akıl, mal, din. Soruda yasağın hangi değeri koruduğunu bul.',
+  },
+  '8-din-u5-t1': {
+    points: [
+      'Zekât, dinen zengin olan Müslümanın yılda bir kez malının belirli bölümünü ihtiyaç sahiplerine vermesidir; farzdır.',
+      'Zenginlik ölçüsüne nisap denir: 80,18 gram altın veya değeri; malın üzerinden bir yıl geçmesi gerekir.',
+      'Oranlar: para, altın ve ticaret malında 1/40; toprak ürünlerinde 1/10 (masrafla sulanıyorsa 1/20).',
+      'Sadaka, Allah rızası için yapılan her türlü iyiliktir. Fıtır sadakası (fitre) ramazanda verilir; vakıf gibi eserler sadaka-i cariyedir.',
+    ],
+    tip: 'Zekât anne, baba, dede, nine, eş, çocuk ve torunlara verilmez; kardeş, amca gibi yoksul akrabaya verilebilir.',
+  },
+  '8-din-u5-t2': {
+    points: [
+      'İslam paylaşmayı ve yardımlaşmayı teşvik eder; "Komşusu açken tok yatan bizden değildir." hadisi buna örnektir.',
+      'Bireye yararı: cimrilikten ve bencillikten korur, şükretmeyi öğretir, gönül huzuru verir.',
+      'Topluma yararı: zengin ile yoksul arasındaki farkı azaltır, kardeşlik ve güven duygusunu güçlendirir.',
+      'Yardım gösteriş için değil Allah rızası için, incitmeden ve başa kakmadan yapılmalıdır.',
+    ],
+    tip: 'İnfak, malı Allah yolunda harcamaktır. Maun suresi yoksulu gözetmemeyi ve gösterişi kınar.',
+  },
+  '8-din-u7-t1': {
+    points: [
+      'İslam\'ın ilk ve temel kaynağı Kur\'an\'dır; Hz. Muhammed\'e 610–632 yılları arasında vahyedilmiştir.',
+      'Kur\'an Hz. Ebu Bekir döneminde kitap hâline getirilmiş, Hz. Osman döneminde çoğaltılmıştır.',
+      'Sünnet, Hz. Muhammed\'in sözleri (hadis), davranışları ve onaylarıdır; ikinci temel kaynaktır.',
+      'Sünnet Kur\'an\'ı açıklar ve uygulamasını gösterir: namazın nasıl kılınacağı sünnetten öğrenilir.',
+    ],
+    tip: 'Kur\'an 114 suredir. Kur\'an\'ın Arapça olarak yüzünden okunmasına tilavet, anlamına meal, açıklamasına tefsir denir.',
+  },
+  '8-din-u7-t2': {
+    points: [
+      'Ana konular: inanç, ibadet, ahlak, sosyal hayat (muamelat) ve kıssalar (geçmiş toplumların öğretici öyküleri).',
+      '"Allah birdir." inanç; "Namazı kılın, zekâtı verin." ibadet; "Birbirinizle alay etmeyin." ahlak örneğidir.',
+      'Alışveriş, borç, miras ve aile ile ilgili ayetler sosyal hayatı düzenler.',
+      'Özellikleri: doğru yola iletir, doğruyu yanlıştan ayırır (Furkan), insanlara öğüt ve şifadır, evrenseldir, son kitaptır.',
+    ],
+    tip: 'Ayetin konusunu bulurken ayette neyin emredildiğine ya da anlatıldığına bak.',
+  },
+  '8-fen-u2-t5': {
+    points: [
+      'Biyoteknoloji, canlılardan yararlanarak insanlığa yararlı ürün ve teknoloji geliştirmektir.',
+      'Genetik mühendisliği genlerle çalışır: gen aktarımı, gen tedavisi, klonlama, DNA parmak izi.',
+      'İnsülin geni bakteriye aktarılarak insülin üretilir; zararlıya dayanıklı bitkiler (GDO) geliştirilir.',
+      'Islah, istenen özellikteki canlıların seçilip çaprazlanmasıdır; genlere doğrudan müdahale edilmez.',
+    ],
+    tip: 'Yararı kadar olası zararı da sorulur: doğal çeşitliliğin azalması, etik sorunlar.',
+  },
+  '8-fen-u2-t6': {
+    points: [
+      'Adaptasyon, canlının yaşadığı çevrede yaşama ve üreme şansını artıran kalıtsal özellikleridir.',
+      'Örnekler: kutup ayısının kalın yağ tabakası, kaktüsün dikensi yaprakları, devenin hörgücü.',
+      'Doğal seçilim: çevreye uyumlu bireyler yaşar ve özelliklerini yavrularına aktarır.',
+      'Varyasyon, aynı türün bireyleri arasındaki kalıtsal çeşitliliktir. Sıcak bölge tilkisinin kulağı uzun, kutup tilkisininki kısadır.',
+    ],
+    tip: 'Adaptasyon bireyin isteğiyle değil, çok uzun sürede ve kuşaklar boyunca gerçekleşir; modifikasyonla karıştırma.',
+  },
+  '8-fen-u2-t7': {
+    points: [
+      'Baskın gen büyük (A), çekinik gen küçük harfle (a) gösterilir. AA ve aa saf (homozigot), Aa melezdir (heterozigot).',
+      'Genotip gen yapısı, fenotip dış görünüştür; AA ile Aa aynı fenotiptedir.',
+      'Aa × Aa: genotip 1 AA : 2 Aa : 1 aa; fenotip 3 baskın : 1 çekinik.',
+      'Aa × aa: yarı yarıya baskın ve çekinik. İnsanda cinsiyeti babadan gelen X veya Y kromozomu belirler.',
+    ],
+    formula: 'Aa × Aa → %75 baskın, %25 çekinik',
+    tip: 'Çekinik özellikli çocuğu olan baskın görünüşlü anne ve baba kesinlikle melezdir. Her doğumda kız ya da erkek olasılığı %50\'dir.',
+  },
+  '8-fen-u4-t5': {
+    points: [
+      'Elementler artan atom numarasına göre dizilir: 7 periyot (yatay), 18 grup (düşey) vardır.',
+      'Metaller parlak, iletken, işlenebilir; ametaller genellikle mat, kırılgan ve yalıtkandır; yarı metaller ara özellik gösterir.',
+      'Soygazlar 8A grubundadır, kararlıdır ve oda sıcaklığında gazdır.',
+      'Katman sayısı periyodu, son katmandaki elektron sayısı A grubunu verir (He hariç).',
+    ],
+    tip: 'Örnek: ₁₁Na 2-8-1 → 3. periyot, 1A grubu. Hidrojen 1A\'dadır ama ametaldir.',
+  },
+  '8-fen-u4-t6': {
+    points: [
+      'Öz ısı, bir maddenin 1 gramının sıcaklığını 1 °C artırmak için gereken ısıdır; ayırt edici özelliktir.',
+      'Isı alışverişi sıcaklığı yüksek maddeden düşük olana doğrudur; ısıl dengede sıcaklıklar eşitlenir.',
+      'Hâl değişimi sırasında saf maddenin sıcaklığı değişmez; alınan ısı hâl değişimine harcanır.',
+      'Aynı ısı verildiğinde öz ısısı büyük olan ya da kütlesi fazla olan maddenin sıcaklığı daha az artar.',
+    ],
+    tip: 'Isınma grafiğinde yatay bölümler hâl değişimidir. Erime ve buharlaşmada ısı alınır, donma ve yoğuşmada verilir.',
+  },
+  '8-fen-u4-t7': {
+    points: [
+      'Fiziksel değişimde maddenin yalnız görünümü değişir, kimliği değişmez: yırtma, erime, çözünme, kırılma.',
+      'Kimyasal değişimde yeni maddeler oluşur: yanma, paslanma, mayalanma, çürüme, pişme.',
+      'Kimyasal değişimin ipuçları: gaz çıkışı, renk ve koku değişimi, çökelti oluşması, ısı ve ışık yayılması.',
+      'Hâl değişimleri fizikseldir; bağların kopup yeni bağların oluşması kimyasaldır.',
+    ],
+    tip: 'Aynı olayda ikisi de olabilir: mumun erimesi fiziksel, yanması kimyasaldır.',
+  },
+  '8-fen-u5-t4': {
+    points: [
+      'Elektrik enerjisi ısıya (ütü, fırın), ışığa (ampul), harekete (vantilatör), sese (hoparlör) dönüşür.',
+      'Santrallerde başka enerjiler elektriğe dönüşür: hidroelektrik, rüzgâr, güneş, jeotermal, termik, nükleer.',
+      'Termik ve nükleer santraller yenilenemez; rüzgâr, güneş, jeotermal ve hidroelektrik yenilenebilir kaynak kullanır.',
+      'Direnci büyük iletkenler ısınır; sigorta, fazla akımda eriyerek veya atarak devreyi korur.',
+    ],
+    tip: 'Enerji tasarrufu: LED ampul, A sınıfı cihaz, kullanılmayan cihazı fişten çekmek.',
+  },
+  '8-fen-u5-t5': {
+    points: [
+      'Aynı cins yükler birbirini iter, zıt cins yükler birbirini çeker. Yüklü cisim nötr cismi de çeker.',
+      'Sürtünmeyle elektriklenmede cisimler eşit miktarda ve zıt cins yüklenir; elektron alan negatif olur.',
+      'Dokunmayla elektriklenmede cisimlerin son yükleri aynı cinstir; toplam yük korunur.',
+      'Etkiyle elektriklenmede yüklü cisim dokunmadan, nötr cismin yüklerini ayrıştırır.',
+    ],
+    tip: 'Yalnızca elektronlar hareket eder; pozitif yüklenme elektron kaybetmektir. Birbirini çeken iki cisimden biri nötr olabilir, birbirini iten iki cismin ikisi de aynı cins yüklüdür.',
+  },
+  '8-fen-u5-t6': {
+    points: [
+      'Nötr cisimde + ve − yükler eşittir; pozitif yüklü cisimde proton, negatif yüklü cisimde elektron sayısı fazladır.',
+      'Elektroskop, cismin yüklü olup olmadığını ve yükünün cinsini anlamaya yarar.',
+      'Yüklü elektroskoba aynı yüklü cisim yaklaştırılırsa yapraklar daha çok açılır, zıt yüklüde kapanır.',
+      'Topraklama, yüklü cismin toprağa bağlanarak nötrlenmesidir: negatif yüklüden toprağa, topraktan pozitif yüklüye elektron geçer.',
+    ],
+    tip: 'Paratoner, üçlü priz ve yakıt tankerindeki zincir topraklama örnekleridir.',
+  },
+  '8-fen-u9-t1': {
+    points: [
+      'Üretici → birincil (otçul) → ikincil → üçüncül tüketici. Ayrıştırıcılar her basamakta görev yapar.',
+      'Üst basamağa enerjinin yaklaşık %10\'u aktarılır; kalanı yaşam olaylarında ve ısı olarak harcanır.',
+      'Üst basamaklara çıkıldıkça aktarılan enerji, birey sayısı ve toplam kütle azalır.',
+      'Yağda biriken zehirli maddeler (biyolojik birikim) üst basamaklarda artar.',
+    ],
+    tip: 'Enerji ve biyokütle yukarı doğru azalır, vücut büyüklüğü genellikle ve biyolojik birikim artar.',
+  },
+  '8-fen-u9-t2': {
+    points: [
+      'Fotosentez kloroplastta, ışık varken gerçekleşir; ışık enerjisi besindeki kimyasal enerjiye dönüşür.',
+      'Oksijenli solunumda besin, sitoplazma ve mitokondride oksijenle parçalanır; gece gündüz sürer ve çok enerji verir.',
+      'Oksijensiz solunumda (mayalanma) enerji azdır; yoğurtta ve kasta laktik asit, hamurda alkol ve karbondioksit oluşur.',
+      'Fotosentez hızını ışık şiddeti ve rengi, karbondioksit miktarı, sıcaklık ve su etkiler.',
+    ],
+    formula: 'Karbondioksit + su —(ışık, klorofil)→ besin (glikoz) + oksijen',
+    tip: 'Solunum bütün canlı hücrelerde olur; bitkiler gündüz de solunum yapar.',
+  },
+  '8-fen-u9-t3': {
+    points: [
+      'Su döngüsü: buharlaşma, terleme, yoğuşma, yağış. Enerji kaynağı Güneş\'tir.',
+      'Karbon döngüsü: fotosentez havadaki CO₂\'yi azaltır; solunum, yanma ve çürüme artırır.',
+      'Oksijen döngüsü: fotosentezle havaya verilir, solunum ve yanmayla kullanılır. Azot döngüsünde bakteriler ve yıldırım rol oynar.',
+      'Sürdürülebilir yaşam; kaynakları tasarruflu kullanmak, geri dönüşüm ve ekolojik ayak izini küçültmektir.',
+    ],
+    tip: 'Fosil yakıt kullanımı ve ormanların yok edilmesi sera etkisini artırır; ozon tabakası ise morötesi ışınları süzer.',
+  },
+  '8-ingilizce-u7-t2': {
+    points: [
+      'Tourism vocabulary: historic sites, ancient, all-inclusive, countryside, resort, destination.',
+      'Present perfect for experience: "Have you ever been to Ephesus? Yes, I have been there twice."',
+      'Expressing preference: "I prefer seaside holidays to city breaks because…" / "I would rather go camping."',
+      'Past simple with a time: "I visited Rome last year." (geçmiş zaman belirteci → V2)',
+    ],
+    tip: '"have been to" gidip dönmüş, "have gone to" gitmiş ve hâlâ oradadır.',
+  },
+  '8-ingilizce-u11-t1': {
+    points: [
+      'Starting a call: "Hello, this is Ece. May I speak to Kerem, please?"',
+      'Answering: "Hold on, please. I\'ll put you through." / "I\'m afraid he isn\'t available at the moment."',
+      'Messages: "Would you like to leave a message?" / "Can I take a message?" / "I\'ll call back later."',
+      'Vocabulary: hang up, dial, engaged (busy), connect, memo.',
+    ],
+    tip: 'will is used for quick decisions on the phone: "I\'ll tell him that you called."',
+  },
+  '8-ingilizce-u12-t1': {
+    points: [
+      'Extreme sports: skydiving, bungee jumping, rafting, canoeing, hang-gliding, scuba diving, rock climbing.',
+      'Comparing: "Rafting is more challenging than canoeing."',
+      'Preferences: "I would rather go caving than skydiving." / "I prefer canoeing to rafting."',
+      'Adjectives: thrilling, entertaining, challenging, risky, fascinating.',
+    ],
+    tip: 'would rather + V1 + than; prefer + V-ing + to.',
+  },
+  '8-ingilizce-u13-t1': {
+    points: [
+      'Tenses: simple present (habits), present continuous (now), past simple (yesterday), present perfect (experience), will (future).',
+      'Modals: can (ability), must / have to (obligation), should (advice), may / might (possibility).',
+      'Conditionals: "If you heat ice, it melts." / "If it rains, we will stay at home."',
+      'Connectors: because (reason), so (result), but (contrast), and (addition).',
+    ],
+    tip: 'First look for the time word in the sentence, then choose the tense.',
+  },
+  '8-ingilizce-u14-t1': {
+    points: [
+      'Inviting: "Would you like to come to my party?" / "Shall we go to the cinema?" / "How about joining us?"',
+      'Accepting: "Sure, that sounds great!" / "I\'d love to." / "Yes, why not?"',
+      'Refusing with an excuse: "I\'d love to, but I can\'t. I have to study for my exam."',
+      'True friends: reliable, honest, supportive, get on well with, back up, count on.',
+    ],
+    tip: 'In invitation questions check two things: accept or refuse? Is there a reason (excuse)?',
+  },
+  '8-matematik-u10-t2': {
+    points: [
+      'Silindirin iki eş daire tabanı vardır; yan yüzü açıldığında dikdörtgen olur, bir kenarı tabanın çevresidir (2πr).',
+      'Silindirin hacmi taban alanı ile yüksekliğin çarpımıdır.',
+      'Koninin bir daire tabanı ve bir tepe noktası vardır; yan yüzünün açınımı daire dilimidir.',
+      'Dik konide yarıçap (r), yükseklik (h) ve ana doğru (l) bir dik üçgen oluşturur.',
+    ],
+    formula: 'Silindir: V = πr²h, yanal alan = 2πrh, yüzey alanı = 2πrh + 2πr² | Koni: l² = r² + h²',
+    tip: 'LGS\'de koninin hacmi değil; elemanları ve açınımı sorulur.',
+  },
+  '8-matematik-u10-t3': {
+    points: [
+      'Dik piramidin tabanı çokgen, yan yüzleri tepe noktasında birleşen üçgenlerdir.',
+      'Tabanı n kenarlı piramidin n + 1 yüzü, n + 1 köşesi ve 2n ayrıtı vardır.',
+      'Piramit tabanına göre adlandırılır: kare piramit, üçgen piramit. Kare dik piramidin yan yüzleri eş ikizkenar üçgenlerdir.',
+      'Cisim yüksekliği tepeden taban merkezine, yan yüz yüksekliği taban ayrıtının ortasına iner.',
+    ],
+    formula: 'Kare dik piramit: (yan yüz yüksekliği)² = h² + (a / 2)²',
+    tip: 'Kare piramidin açınımı: 1 kare ve 4 eş ikizkenar üçgen.',
+  },
+  '8-matematik-u12-t1': {
+    points: [
+      'Öteleme, şeklin belirli bir yönde ve uzaklıkta kaydırılmasıdır; şeklin biçimi, boyutu ve duruşu değişmez.',
+      '(x, y) noktası sağa a birim: (x + a, y), sola: (x − a, y), yukarı b birim: (x, y + b), aşağı: (x, y − b).',
+      'Yansıma, şeklin bir doğruya göre ayna görüntüsüdür; şekil eş kalır ama yönü ters döner.',
+      'Birden fazla dönüşüm art arda uygulanabilir; sırayla işlem yapılır.',
+    ],
+    formula: 'x eksenine göre: (x, y) → (x, −y) | y eksenine göre: (x, y) → (−x, y)',
+    tip: 'Hangi eksene göre yansıtılıyorsa o eksenin koordinatı aynı kalır, diğeri işaret değiştirir.',
+  },
+  '8-matematik-u3-t3': {
+    points: [
+      'Rasyonel sayılar a/b biçiminde yazılabilen (b ≠ 0) sayılardır; ondalık açılımları sonlu ya da devirlidir.',
+      'İrrasyonel sayılar bu şekilde yazılamaz; ondalık açılımları sonsuz ve devirsizdir: √2, √3, π.',
+      'Tam kare sayıların karekökü rasyoneldir: √49 = 7, √0,25 = 0,5.',
+      'Rasyonel ve irrasyonel sayıların birleşimi gerçek sayılardır (R).',
+    ],
+    formula: 'N ⊂ Z ⊂ Q ⊂ R ve Q ∩ I = ∅',
+    tip: 'Önce kökün içine bak: tam kare ise rasyoneldir. √12 = 2√3 irrasyoneldir.',
+  },
+  '8-matematik-u5-t3': {
+    points: [
+      'Eşitliğin her iki yanına aynı işlem uygulanırsa eşitlik bozulmaz.',
+      'Parantez varsa önce dağılma özelliği uygulanır; kesirli denklemde paydalar eşitlenir ya da içler dışlar çarpımı yapılır.',
+      'Bilinmeyenler bir yana, sayılar diğer yana toplanır; terim karşıya geçerken işareti değişir.',
+      'Problemde bilinmeyene x denir, verilen ilişki denkleme çevrilir ve bulunan sonuç soruda denenir.',
+    ],
+    formula: 'ax + b = c → x = (c − b) / a (a ≠ 0)',
+    tip: '3x − 5 = x + 7 → 2x = 12 → x = 6. Sonucu yerine yazıp kontrol et: 13 = 13.',
+  },
+  '8-matematik-u5-t4': {
+    points: [
+      'Koordinat sistemi, başlangıç noktasında (0, 0) dik kesişen yatay x ekseni ile düşey y ekseninden oluşur.',
+      'Nokta (x, y) sıralı ikilisiyle gösterilir; önce apsis (x), sonra ordinat (y) yazılır.',
+      'Bölgeler: I (+, +), II (−, +), III (−, −), IV (+, −).',
+      'x ekseni üzerindeki noktaların ordinatı 0, y ekseni üzerindekilerin apsisi 0\'dır.',
+    ],
+    tip: 'Noktanın x eksenine uzaklığı |y|, y eksenine uzaklığı |x| kadardır.',
+  },
+  '8-matematik-u6-t2': {
+    points: [
+      'Aralarında doğrusal ilişki olan iki değişkenin grafiği bir doğrudur: y = mx + n.',
+      'Doğru x eksenini y = 0 için, y eksenini x = 0 için bulunan noktada keser; n = 0 ise orijinden geçer.',
+      'Eğim, dikey uzunluğun yatay uzunluğa oranıdır; sağa yukarı doğruda pozitif, sağa aşağı doğruda negatiftir.',
+      'x eksenine paralel doğrunun eğimi 0, y eksenine paralel doğrunun eğimi tanımsızdır.',
+    ],
+    formula: 'Eğim m = dikey / yatay = (y₂ − y₁) / (x₂ − x₁)',
+    tip: 'ax + by + c = 0 denkleminde y\'yi yalnız bırak; x\'in katsayısı eğimdir (m = −a / b).',
+  },
+  '8-matematik-u7-t5': {
+    points: [
+      'Üçgen eşitsizliği: bir kenarın uzunluğu diğer iki kenarın toplamından küçük, farkından büyüktür.',
+      'Bir üçgende büyük açı karşısında uzun kenar, küçük açı karşısında kısa kenar bulunur.',
+      'Eş açıların karşısındaki kenarlar da eştir.',
+      'Dik üçgende en uzun kenar hipotenüstür; geniş açılı üçgende geniş açının karşısındaki kenardır.',
+    ],
+    formula: '|b − c| < a < b + c',
+    tip: 'Kenarları 5 cm ve 8 cm olan üçgende üçüncü kenar 3 ile 13 arasındadır; tam sayıysa 4, 5, …, 12 olabilir.',
+  },
+  '8-matematik-u7-t6': {
+    points: [
+      'Kenarortay, köşeyi karşı kenarın orta noktasına birleştirir; üçgeni alanları eşit iki üçgene ayırır.',
+      'Açıortay, bir iç açıyı iki eş açıya ayırır.',
+      'Yükseklik, köşeden karşı kenara (ya da uzantısına) inen dikmedir.',
+      'İkizkenar üçgende tepe açısından çizilen kenarortay, açıortay ve yükseklik aynı doğru parçasıdır; eşkenar üçgende bu üç köşe için de geçerlidir.',
+    ],
+    tip: 'Dik üçgende iki yükseklik dik kenarlardır; geniş açılı üçgende iki yükseklik üçgenin dışındadır.',
+  },
+  '8-tarih-u1-t4': {
+    points: [
+      'Osmanlı\'nın son döneminde devleti kurtarmak için Osmanlıcılık, İslamcılık, Türkçülük ve Batıcılık akımları ortaya çıktı.',
+      'Osmanlıcılık bütün halkı eşit saymayı, İslamcılık Müslümanların birliğini, Türkçülük Türklerin birliğini savundu.',
+      'Fransız İhtilali\'nin yaydığı milliyetçilik, çok uluslu Osmanlı Devleti\'nin dağılmasını hızlandırdı.',
+      'Trablusgarp (1911–1912) ve Balkan Savaşları (1912–1913) büyük toprak kayıplarına yol açtı.',
+    ],
+    tip: 'Balkan Savaşları Osmanlıcılık düşüncesini, Arapların ayrılması İslamcılık düşüncesini zayıflattı.',
+  },
+  '8-tarih-u3-t4': {
+    points: [
+      'Millî Mücadele roman, şiir, resim, müzik ve sinemaya konu olmuştur.',
+      'Eserler: Halide Edip Adıvar "Ateşten Gömlek", Yakup Kadri Karaosmanoğlu "Yaban", Tarık Buğra "Küçük Ağa".',
+      'Mehmet Âkif Ersoy\'un yazdığı İstiklal Marşı 12 Mart 1921\'de TBMM\'de kabul edildi.',
+      'Bu eserler bağımsızlık ruhunu yansıtır ve millî bilincin sonraki kuşaklara aktarılmasını sağlar.',
+    ],
+    tip: 'Sorularda eserin hangi duyguyu ya da olayı yansıttığı istenir; metindeki ipucunu izle.',
+  },
+  '8-tarih-u6-t1': {
+    points: [
+      'Cumhuriyet Halk Fırkası (1923) Mustafa Kemal tarafından kurulan ilk siyasi partidir.',
+      'Terakkiperver Cumhuriyet Fırkası (1924) ilk muhalefet partisidir; Kâzım Karabekir ve arkadaşları kurdu, 1925\'te kapatıldı.',
+      'Serbest Cumhuriyet Fırkası (1930), Mustafa Kemal\'in isteğiyle Fethi Okyar tarafından kuruldu ve aynı yıl kendini feshetti.',
+      'Amaç millî iradeyi tam yansıtmak, hükûmeti denetlemek ve farklı görüşlerin mecliste temsilini sağlamaktı.',
+    ],
+    tip: 'Denemeler rejim karşıtlarının partilere sızması nedeniyle sonuçsuz kaldı; çok partili hayata 1945–1946\'da kalıcı olarak geçildi.',
+  },
+  '8-tarih-u6-t2': {
+    points: [
+      'Şeyh Sait İsyanı (Şubat 1925) Doğu Anadolu\'da çıktı; Takrir-i Sükûn Kanunu çıkarıldı ve İstiklal Mahkemeleri kuruldu.',
+      'İsyan, Musul sorununda Türkiye\'nin elini zayıflattı ve Terakkiperver Cumhuriyet Fırkası\'nın kapatılmasında etkili oldu.',
+      'İzmir Suikastı girişimi (Haziran 1926) Mustafa Kemal\'i hedef aldı, gerçekleşmeden ortaya çıkarıldı.',
+      'Menemen Olayı\'nda (23 Aralık 1930) yedek subay ve öğretmen Kubilay şehit edildi.',
+    ],
+    tip: 'Ortak yön: Cumhuriyet yönetimini ve inkılapları hedef almaları.',
+  },
+  '8-tarih-u8-t1': {
+    points: [
+      'Mustafa Kemal Atatürk 10 Kasım 1938\'de saat 09.05\'te Dolmabahçe Sarayı\'nda vefat etti.',
+      'Naaşı önce Etnografya Müzesi\'ne, 10 Kasım 1953\'te Anıtkabir\'e taşındı.',
+      'Vefatı dünyada da derin üzüntü yarattı; yabancı basın onun barışçı ve büyük bir lider olduğunu yazdı.',
+      '11 Kasım 1938\'de TBMM, İsmet İnönü\'yü ikinci Cumhurbaşkanı seçti.',
+    ],
+    tip: 'Eserleri: Nutuk, Geometri, Vatandaş İçin Medeni Bilgiler, Zabit ve Kumandan ile Hasbihâl.',
+  },
+  '8-tarih-u8-t2': {
+    points: [
+      'II. Dünya Savaşı 1 Eylül 1939\'da Almanya\'nın Polonya\'ya saldırmasıyla başladı, 1945\'te bitti.',
+      'Türkiye savaşa fiilen katılmadı; denge politikası izledi. Adana (1943) ve Kahire (1943) görüşmelerinde savaşa çekilmek istendi.',
+      'Savaşın etkileri: erkeklerin silah altına alınması, üretimin düşmesi, ekmek karnesi, karaborsa, Varlık Vergisi, Millî Korunma Kanunu.',
+      'Türkiye Şubat 1945\'te Almanya ve Japonya\'ya savaş ilan ederek Birleşmiş Milletlerin kurucu üyeleri arasında yer aldı.',
+    ],
+    tip: 'Savaş sonrası demokratikleşme hızlandı: 1945\'te Millî Kalkınma Partisi, 1946\'da Demokrat Parti kuruldu.',
+  },
+  '8-turkce-u1-t5': {
+    points: [
+      'Benzetme: aralarında ortak yön olan iki şeyden zayıfı güçlüye benzetmektir: "Pamuk gibi elleri vardı."',
+      'Kişileştirme: insan dışındaki varlığa insan özelliği vermektir: "Rüzgâr türkü söylüyordu."',
+      'Konuşturma: insan dışındaki varlığı konuşturmaktır: "Dere, \'Beni kirletmeyin.\' dedi."',
+      'Abartma: olduğundan çok ya da az göstermektir: "Bir ah çeksem dağı taşı eritir." Karşıtlık (tezat): zıt kavramları bir arada kullanmaktır.',
+    ],
+    tip: 'Konuşturma varsa kişileştirme de vardır; ama her kişileştirmede konuşturma yoktur.',
+  },
+  '8-turkce-u4-t6': {
+    points: [
+      'Fiilimsi, fiilden türeyip isim, sıfat ya da zarf görevinde kullanılan sözcüktür; olumsuzu yapılabilir ama çekime girmez.',
+      'İsim-fiil ekleri: -ma, -ış, -mak (okuma, geliş, gezmek).',
+      'Sıfat-fiil ekleri: -an, -ası, -mez, -ar, -dik, -ecek, -miş (gelen kişi, okunacak kitap).',
+      'Zarf-fiil ekleri: -ken, -alı, -madan, -ince, -ip, -arak, -dıkça, -diğinde (gülerek, gelince).',
+    ],
+    tip: 'Şifreler: "ma-ış-mak" ve "anası mezar dikecekmiş". "Dolma, çakmak, dondurma" gibi kalıcı adlar fiilimsi değildir.',
+  },
+  '8-turkce-u4-t7': {
+    points: [
+      'Yüklemin türüne göre: fiil cümlesi (yüklem çekimli fiil), isim cümlesi (yüklem isim soylu).',
+      'Yüklemin yerine göre: kurallı (yüklem sonda), devrik (yüklem sonda değil), eksiltili (yüklem yok).',
+      'Anlamına göre: olumlu, olumsuz, soru, ünlem.',
+      'Yapısına göre: basit, birleşik, sıralı, bağlı cümle.',
+    ],
+    tip: 'Biçimce olumsuz bir cümle anlamca olumlu olabilir: "Seni sevmiyor değilim." → seviyorum.',
+  },
+  '8-turkce-u5-t5': {
+    points: [
+      'Sözel mantıkta verilen bilgilerden kesin olan sonuç, akıl yürütülerek bulunur.',
+      'Önce kişi, gün, yer gibi değişkenlerle bir tablo çiz; kesin bilgileri hemen yerleştir.',
+      'Sonra "hemen önce, en az, yalnızca" gibi ifadeleri kullanarak seçenekleri ele.',
+      'Birden çok durum oluşuyorsa hepsini yaz; "kesinlikle doğrudur" sorusunda her durumda doğru olanı seç.',
+    ],
+    tip: 'Metinde söylenmeyeni varsayma; "olabilir" ile "kesinlikle" aynı şey değildir.',
+  },
+}
+
+export function getTopicSummary(topicName: string, topicId?: string): TopicSummary | null {
+  if (topicId && TOPIC_SUMMARIES_BY_TOPIC_ID[topicId]) return TOPIC_SUMMARIES_BY_TOPIC_ID[topicId]
   const key = topicName
     .replace(/[ıİ]/g, 'i')
     .replace(/[şŞ]/g, 's')

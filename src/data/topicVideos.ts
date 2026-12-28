@@ -271,15 +271,15 @@ export const TOPIC_VIDEO_BY_TOPIC_ID: Record<string, string> = {
   '8-fen-u6-t1': 'Kkvekq_yzX8', // Aynalar - Konu Özeti 7FEN14 2026
   '8-fen-u8-t1': 'MjXAoVA0YI8', // TEKTE BİTİR - LGS 2025: 8. Sınıf Fen Bilimleri : Basit Makineler
   '8-fen-u9-t1': 'nNrn-JE27hQ', // Besin Zinciri ve Enerji Akışı 8FEN21 2026LGS
-  '8-fen-u9-t2': 'rvC9M8BxlDU', // Fotosentez 8FEN22 2026LGS
+  '8-fen-u9-t2': 'tzc6BzWh6hw', // Fotosentez ve Solunum | LGS Kampı
   '8-fen-u9-t3': 'qVg7J73rdsA', // TEKTE BİTİR - LGS 2025: 8. Sınıf Fen Bilimleri : Madde Döngüleri ve Sürdürülebil
   '8-ingilizce-u6-t1': 'Ljx9Ep0Oiis', // Science 8ING9 2026LGS
-  '8-ingilizce-u6-t2': 'm1gcaMUrSFg', // If Clause Type 1 Konu Anlatımı 76
+  '8-ingilizce-u6-t2': 'q6ReZZ5e2ls', // Natural Forces 🟪 8ING10 #2026LGS
   '8-ingilizce-u7-t1': '-EQkevfnZs8', // Biographies 7ING3 2027
   '8-ingilizce-u7-t2': 'q5vsO2uso0s', // Tourism 8ING7 2026LGS
   '8-ingilizce-u11-t1': 'R6L2q0CWpVU', // On The Phone 8ING4 2026LGS
   '8-ingilizce-u12-t1': 'SM7qKb0FOgs', // Adventures 8ING6 2026LGS
-  '8-ingilizce-u13-t1': 'cskgYpPbgkw', // İngilizce Zamanlar Konu Anlatımı
+  '8-ingilizce-u13-t1': 'GdZqA33S9FI', // 23 DAKİKADA BÜTÜN İNGİLİZCE KONULARINI TEKRAR ET! Full up English Full up Englis
   '8-matematik-u7-t5': 'A5NDQUVi5NY', // Üçgende Açı Kenar İlişkisi | LGS 2025 | 8.Sınıf Matematik
   '8-tarih-u1-t4': 'd12BThyN1xk', // Uyanan Avrupa ve Sarsılan Osmanlı 8SOS1 2026LGS
   '8-tarih-u3-t4': 'ZZ7eBT0NHUc', // 8.Sınıf İnkılap Tarihi 3.Ünite Milli Mücadelenin Sanat ve Edebiyata Yansımaları
@@ -317,12 +317,101 @@ export const TOPIC_VIDEO_BY_TOPIC_ID: Record<string, string> = {
   '7-turkce-u2-t1': 'SQloNda4ApQ', // Söz Sanatları 7TURK3 2027
   '7-turkce-u3-t1': 'IuWPehO_bBI', // Parçada Anlam 7TURK6 2026
   '7-turkce-u3-t4': 'UDokcGDtVH8', // Paragrafta Anlam | 7. Sınıf uzaktaneğitim evokul Kampı
-  '7-turkce-u5-t1': 'vtBBBsoM1zo', // 5 dk'da Sıfat | Çak Bi 5lik
+  '7-turkce-u5-t1': 'dNOeM0HqjmI', // Sözcük Türlerine Giriş (İsim,Sıfat,Zamir ve Zarf) | Kamp2020
   '7-turkce-u5-t2': 'qUyfJCIEGWk', // 5 dk'da Edat, Bağlaç, Ünlem| Çak Bi 5lik
   '7-turkce-u5-t3': 'sEUzpIcarU8', // 7. Sınıf Türkçe | Fiiller (Kip ve Kişi Ekleri)
   '7-turkce-u6-t1': 'UTtOSPC-bvc', // Yazım Kuralları Konu Anlatımı: Büyük Harflerin Yazımı | Lightboard ile 7. Sınıf 
   '7-turkce-u6-t3': 'HgLjYNbWpCA', // Noktalama İşaretleri 7TURK16 2026
-  '7-turkce-u7-t1': '2ZRDZLGZVMk', // İletişim ve İnsan İlişkileri - Konu Özeti 7SOS1 2026
+  '7-turkce-u7-t1': '_WlUwJjQSnQ', // 7. Sınıf Türkçe İkna Etme Teknikleri ve Medya Metinleri Konu Anlatımı | 2027 Maa
+  '7-din-u1-t4': '6N2_rd1J_Oo', // Melek ve Ahiret İnancı 📖 7DIN1 #2027
+  '7-din-u1-t5': 'tqU7nYXaWJM', // Ahiret Hayatının Aşamaları | 7.Sınıf Din 1.Ünite Konu Anlatımı Ders Hane Ders Ha
+  '7-din-u1-t6': 'w9xzuBLj9us', // Melek ve Ahiret İnancının Etkileri - Nas Suresi 📖 7DIN2 #2027
+  '7-din-u2-t1': 'mP-RirPhgxM', // 6. Sınıf Din: Hz.Muhammedin Daveti: Mekke Dönemi #2022
+  '7-din-u2-t2': 'GbUopkLhGbU', // Av Yayınları | 7.Sınıf Din Kültürü ve Ahlak Bilgisi Konu Anlatımı | Hicret AV YA
+  '7-din-u2-t4': 'HVIXAQWeMQg', // Av Yayınları | 7.Sınıf Din Kültürü ve Ahlak Bilgisi Konu Anlatımı | Medine Dönem
+  '7-din-u3-t4': 'dgfmOPxILtI', // Hac ve Umre İbadeti 📖 7DIN3 #2027
+  '7-din-u3-t5': 'kvGoPSfbp4Q', // Kurban İbadeti 📖 7DIN4 #2027
+  '7-din-u3-t6': 'ONFsjN9HheY', // Kültürümüzde Hac ve Kurban-Kafirun Suresi 📖 7DIN5 #2027
+  '7-din-u5-t1': 'eTsRrZTysNk', // İslamda Yorum Farklılığı ve Biçimleri 📖 7DIN6 #2027
+  '7-din-u5-t2': 'Kms0Fd9h1L4', // Av Yayınları | 7. Sınıf Din Kültürü Konu Anlatımı | İslam düşüncesinde tasavvufi
+  '7-din-u5-t3': 'pOwZZD5jaIE', // 7.Sınıf Alevilik Bektaşilikte Cem ve Cemevi Yiğit Koleji Yiğit Koleji 1,34 B abo
+  '7-din-u6-t1': 'qaz4kIMX7fA', // Yapay zeka Yaşayan Dünya Dinleri | 7. Sınıf Din Kültürü | Yahudilik, Hristiyanlı
+  '7-din-u6-t2': 'Gsk9PSz8yzk', // Dinler Tarihi: Hint ve Uzak Doğu Kökenli Dinler | Hinduizm, Budizm ve Şintoizm R
+  '7-fen-u3-t1': '1V6KQrtJSIk', // Kuvvet, İş ve Enerji İlişkisi 📗 7FEN7 #2026
+  '7-fen-u6-t5': 'MJ3OmtAO4S4', // Gök Cisimleri - Konu Özeti 📗 7FEN2 #2026
+  '7-fen-u6-t6': '88lAstpVmM0', // Uzay Teknolojileri ve Uzay Kirliliği | 7.Sınıf Fen evokul Kampı
+  '7-fen-u4-t5': 'ViFGKGNYlpw', // Maddenin Tanecikli Yapısı 📗 7FEN9 #2026
+  '7-fen-u4-t1': 'p1jTvkUZDuk', // Saf Maddeler 📗 7FEN10 #2026
+  '7-fen-u4-t6': 'ROhcFRngjhg', // Elementler Konu Anlatımı: Sembolleri ve Kullanım Alanları | 7. Sınıf Fen Bilimle
+  '7-fen-u5-t2': 'UChX92jbe-0', // Işığın Kırılması ve Mercekler📗 7FEN15 #2026
+  '7-fen-u5-t4': 'hKFEL4a0sps', // Mercekler Konu Anlatımı, Soru Çözümü: Esra Çevik Öğüt ile 7. Sınıf Fen Bilimleri
+  '7-matematik-u6-t4': 'Y_-Wx5LyIJk', // Algoritma ve Cebirsel İfadeler | 7. Sınıf Matematik | Maarif Modeli Rafet Türk R
+  '7-matematik-u7-t4': 'DjFaVcp8uMg', // Yansıma Dönüşümü: Noktanın, Doğru Parçasının ve Üçgenin Yansıması | 7. Sınıf Mat
+  '7-matematik-u7-t6': 'CiYn8mPo-7s', // 7. Sınıf Matematik | Orta Dikme ve Açıortay İnşası – Pergel ve Ölçüsüz Cetvelle 
+  '7-matematik-u7-t3': 'f0QjCHsuDXA', // 8. Sınıf Matematik Üçgenler: Açıortay, Kenarortay, Yükseklik | Ozan Alper | Ligh
+  '7-matematik-u9-t1': 'YWeM-pxVgyY', // Cisimlerin Farklı Yönlerden Görünümleri - Konu Özeti 📘 7MAT23 #2026
+  '7-matematik-u9-t2': 'TYwoFVByHPc', // Dikdörtgenler Prizmasının Yüzey Alanı 📘 7MAT5 #2027
+  '7-matematik-u9-t3': 'paTXd8cLXtI', // Dikdörtgenler Prizmasının Hacmi 📘 7MAT6 #2027
+  '7-matematik-u10-t1': '14MpjypqfFQ', // Eşkenar Dörtgen ve Yamuğun Alanı 📘 7MAT18 #2026
+  '7-matematik-u10-t2': 'jhMWDCpU5MQ', // Dairede Alan📘 7MAT20 #2026
+  '7-matematik-u8-t3': '8HY08a85AWw', // Olasılık Konu Özeti | Matematik LGS 2027 Kampı
+  '7-matematik-u8-t4': 'TamUUKc5Kt8', // Kategorik ve Nicel Verilerle Çalışma | 7. Sınıf Matematik | 2026–2027 Hız Yayınl
+  '7-sosyal-u1-t1': 'HxazaWPTzGA', // CANLI 🔴 Gruplarda ve Sosyal Hayatta İletişimin Önemi 📕 7SOS1 #2027
+  '7-sosyal-u1-t4': '6Myp0b96R0w', // Özel Gereksinimli Bireyler İçin Fırsat Eşitliği 📕 7SOS2 #2027
+  '7-sosyal-u1-t5': 'XWUGkphMzk4', // Millî Meseleler Karşısında Türk Toplumunun Tutum ve Davranışları 📕 7SOS3 #2027
+  '7-sosyal-u6-t3': 'i0fo56cTdC8', // Bölgesel ve Küresel Sorunların Çözümünde Ülkemizin Rolü 📕 7SOS5 #2027
+  '7-sosyal-u6-t1': 'iWdYvbUkQ1E', // Küreselleşmenin İnsan ve Toplum Hayatına Etkisi 📕 7SOS4 #2027
+  '7-sosyal-u2-t5': 'Bjj6hKb9qUU', // Osmanlı Devletinin Uygulamaya Koyduğu Yenilikler 📕 7SOS7 #2027
+  '7-sosyal-u2-t3': 'WUuo4fkWt5c', // Osmanlı Devletinin Cihan Devleti Hâline Gelmesini Sağlayan Politikalar 📕 7SOS6 #
+  '7-sosyal-u5-t1': 'E2ZjcDIs2c0', // Demokrasinin Temel İlkeleri | 7. Sınıf #uzaktaneğitim #evokul Kampı
+  '7-sosyal-u5-t2': 'LVhbYOcVIG4', // Yaşayan Demokrasi 📕 7SOS13 #2026
+  '7-sosyal-u5-t4': 'u72cIA_p4VU', // Türkiye Cumhuriyetinin Nitelikleri | 7. Sınıf Sosyal Bilgiler 4. Ünite Konu Anla
+  '7-sosyal-u5-t5': 'J6AuLVd_B6w', // Yasama, Yürütme, Yargı | 7. Sınıf Sosyal Bilgiler Konu Anlatımı Sosyal Kamil Sos
+  '7-sosyal-u5-t6': '7R-wDjCiI_M', // 7. Sınıf Sosyal Bilgiler DEMOKRASİNİN UYGULANMA SÜRECİNDE KARŞILAŞILAN SORUNLAR 
+  '7-sosyal-u4-t1': '3F5oGon4Lhs', // Üretim, Dağıtım, Tüketim Genel Tekrar | 7. Sınıf Sosyal #evokul Kampı
+  '7-sosyal-u4-t4': 'u_lvTTP8pUk', // Millî Kalkınma Hamleleri | 7. Sınıf Sosyal Bilgiler 5. Ünite Konu Anlatımı Sosya
+  '7-sosyal-u8-t1': '5r-yM6Y1JaY', // Yapay zeka Bilimsel ve Teknolojik Gelişmelerin Gelecekteki Hayata Etkisi | 7. Sı
+  '7-sosyal-u8-t2': 'ZGTRIua1IEY', // 7. Sınıf Sosyal Bilgiler SOSYAL BİLİMLERİN ÇALIŞMA ALANLARI Kısa Özeti Konu Anla
+  '7-sosyal-u8-t3': '85aLkbUtxvM', // Problem Çözme Basamakları | 7. Sınıf Sosyal Bilgiler Konu Anlatımı Sosyal Kamil 
+  '7-ingilizce-u12-t1': '3gvsS9NeODs', // 7. Sınıf İngilizce 8. Ünite Konu Anlatımı | Public Buildings Ms. Jasmin ELT Ms. 
+  '7-ingilizce-u4-t1': 'LhANHun7rk4', // Celebrations 🟪 7ING6 #2026
+  '7-ingilizce-u4-t2': 'eQLsk4w4BFk', // Giving Directions | Yol Tarifi Yapmak & Yön Belirtmek 🚦🧭 tonguch ACADEMY tonguch
+  '7-ingilizce-u7-t1': 'AhN8OQdN9jc', // 12dkda WILL
+  '7-turkce-u3-t5': 'ezIQPmRsnE4', // 7. Sınıf Türkçe Özetleme, Yorumlama, Değerlendirme, Eleştirme ve Karşılaştırma K
+  '7-turkce-u3-t6': 'VCJCIrUb-U4', // Geçiş ve Bağlantı İfadeleri | 7. Sınıf Türkçe #evokul Kampı
+  '7-turkce-u2-t4': 'y0MFm6aMIvw', // Örtülü Anlam (Örtülü Anlam Örnekleri) Deniz Hoca Deniz Hoca 733 B abone
+  '8-matematik-u5-t3': 'YXjc1QdiDr0', // Bir Bilinmeyenli Denklemler 📘 8MAT16 #2026LGS
+  '8-matematik-u5-t4': 'dB58lrz_e8o', // Koordinat Sistemi 📘 8MAT17 #2026LGS
+  '8-matematik-u6-t2': 'ZcitqBfxclU', // Eğim 📘 8MAT20 #2026LGS
+  '8-matematik-u7-t6': 'PTveVlJPiT0', // Üçgende Kenarortay, Açıortay ve Yükseklik 📘 8MAT22 #2026LGS
+  '8-matematik-u12-t1': 'pFjwzfwbSQI', // Dönüşüm Geometrisi 📘 8MAT26 #2026LGS
+  '8-matematik-u10-t3': 'elaTo2GOuRU', // Piramit ve Koni - Konu Özeti 📘 8MAT29 #2026LGS
+  '8-matematik-u10-t2': 'HmhekcUzOJM', // Silindir | LGS 2025 | 8.Sınıf Matematik Partikül Matematik Partikül Matematik 1,
+  '8-matematik-u11-t3': 'sFAEnQWGV5M', // Olasılık 📘 8MAT13 #2027LGS
+  '8-matematik-u3-t3': 'FTX-chNaxTc', // 8. Sınıf Matematik: Gerçek, İrrasyonel ve Rasyonel Sayılar | Ozan Alper | Lightb
+  '8-fen-u2-t7': 'Hy2EaB0l18M', // Kalıtım 📗 8FEN4 #2026LGS
+  '8-fen-u5-t5': 'VEc44gTj6H4', // Elektrik Yükleri ve Elektriklenme - Konu Özeti 📗 8FEN26 #2026LGS
+  '8-fen-u5-t6': 'usMkIK4k3a0', // Elektroskop ve Topraklama 📗 8FEN27 #2026LGS
+  '8-fen-u5-t4': '2pnTK13als0', // Elektrik Enerjisinin Dönüşümü 📗 8FEN28 #2026LGS
+  '8-fen-u4-t7': '_E1rnWJ2AsY', // Fiziksel ve Kimyasal Değişimler 📗 8FEN11 #2027LGS
+  '8-fen-u1-t2': 'xsggB9BtLrA', // İklim ve Hava Hareketleri 📗 8FEN2 #2027LGS
+  '8-fen-u1-t3': 'gGVKjEvrhr0', // İklim ve Küresel İklim Değişikliği 📗 8. Sınıf Fen #2025LGS
+  '8-din-u5-t1': 'bkEdlR0nMWQ', // Zekât ve Sadaka İbadeti 📖 8DIN5 #2027LGS
+  '8-din-u5-t2': 'WbNVITMXXHc', // Zekat ve Sadakanın Bireysel ve Toplumsal Faydaları 📖 8DIN6 #2027LGS
+  '8-din-u3-t2': 'Jp1v_lAu1V8', // Din, Birey ve Toplum 📖 8DIN9 #2027LGS
+  '8-din-u4-t3': '4LvVT-DNrCw', // Dinin Temel Gayesi 📖 8DIN10 #2026LGS
+  '8-din-u7-t1': 'OF7xqE-Kytw', // İslam Dininin Temel Kaynakları 📖 8DIN14 #2026LGS
+  '8-din-u7-t2': 'DCYmaxdQq1w', // Kuran-ı Kerimin Ana Konuları ve Temel Özellikleri 📖 8DIN15 #2026LGS
+  '8-din-u2-t3': 'jSuznEeGQAE', // Hz. Muhammedin Örnekliği 📖 8DIN12 #2026LGS
+  '8-tarih-u6-t1': 'B_QArjqZBFY', // Demokratikleşme Çabaları 📕 8SOS21 #2026LGS
+  '8-tarih-u6-t2': '5zvFu33IY-8', // 8.Sınıf İnkılap Tarihi 5.Ünite Cumhuriyete Yönelik Tehditler Buğra Hoca | Sosyal
+  '8-tarih-u8-t1': 'EW6ORLxwQU8', // Atatürkün Vefatı ve Sonrası 📕 8SOS23 #2026LGS
+  '8-tarih-u8-t2': '6ZOyJ6E6wYc', // 8.Sınıf İnkılap Tarihi 7.Ünite 2.Dünya Savaşı Buğra Hoca | Sosyal Bilgiler Dersl
+  '8-ingilizce-u14-t1': 'CmQ3Cv0LUBM', // Friendship 🟪 8ING1 #2027LGS
+  '8-turkce-u4-t6': 'yqBsNgtPnWs', // Fiilimsi - Konu Özeti 📙 8TURK1 #2026LGS
+  '8-turkce-u1-t5': 'oywQbXo1zqs', // Söz Sanatları 📙 8TURK3 #2027LGS
+  '8-turkce-u4-t7': 'bTlO9wGznVQ', // Cümle Türleri 📙 8TURK14 #2026LGS
+  '8-turkce-u5-t5': 'ZHMKlT4AV00', // Sözel Mantık 📙 8TURK8 #2027LGS
 }
 
 export function normTr(s: string): string {
